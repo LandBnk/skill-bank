@@ -6,6 +6,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | --- | --- | --- |
 | [Scribe](plugins/scribe/skills/scribe/SKILL.md) | A product discussion raises a feature request, bug, research question or decision that belongs in Linear. Scribe finds prior work and asks before changing an existing record. | Your own Seven12 Linear account |
 | [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR with a narrated inline video and attach the PR to its Linear issue. | GitHub CLI v2.99.0+, Linear, the TSVG plugin, FFmpeg, and a TSVG or system voice |
+| [TSVG](plugins/tsvg/skills/tsvg/SKILL.md) | Create and edit narrated TSVG videos using the style catalog, Tech Explainer or Codebase Explainer. | Node.js and Chrome. FFmpeg and Kokoro are used for local narration. |
 
 ## Install a skill
 
@@ -28,6 +29,8 @@ claude plugin install create-pr@skill-bank
 ```
 
 To install Scribe, use `scribe@skill-bank` in the install command for your tool.
+
+To install TSVG, use `tsvg@skill-bank` in the install command for your tool. The plugin includes the CLI, templates, and both explainer skills. It is sourced from [upstream TSVG](https://github.com/Panth977/tsvg/tree/d5828f94c1ef3cf2e34f0f10feb021e643e6ee7a).
 
 For Scribe, connect Linear and try asking, “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
 
