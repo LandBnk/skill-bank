@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create PR with TSVG and Linear"
+  short_description: "Open a PR, attach a walkthrough, and link Linear"
+  default_prompt: "Use $create-pr to open a draft pull request with a TSVG walkthrough and attach it to the associated Linear issue."

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "create-pr",
+  "version": "1.0.0",
+  "description": "Open a GitHub pull request with a TSVG walkthrough and attach it to the corresponding Linear issue."
+}
