@@ -1,0 +1,13 @@
+interface:
+  display_name: "Scribe"
+  short_description: "Maintain Seven12 product decisions in Linear"
+  default_prompt: "Use $scribe to capture the feature and decision changes in this conversation."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "linear"
+      description: "The signed-in teammate's Linear workspace"
+      transport: "streamable_http"
+      url: "https://mcp.linear.app/mcp"

@@ -1,0 +1,27 @@
+# Skill Bank
+
+Reusable skills for Seven12. Browse the catalog below to find a workflow, the account it needs, and how to use it.
+
+| Skill | Use it when | Account |
+| --- | --- | --- |
+| [Scribe](plugins/scribe/skills/scribe/SKILL.md) | A product discussion raises a feature request, bug, research question or decision that belongs in Linear. Scribe finds prior work and asks before changing an existing record. | Your own Seven12 Linear account |
+
+## Install a skill
+
+For a team-managed rollout, a workspace admin can import `LandBnk/skill-bank` in **Admin → Plugins → Add → Import marketplace**, using the repository root and the `main` branch. Set installation for the intended roles and enable each skill's required apps. Members sign in to those apps with their own accounts. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
+
+For an individual Codex CLI installation with access to this private repository:
+
+```sh
+codex plugin marketplace add LandBnk/skill-bank --ref main
+codex plugin add scribe@skill-bank
+```
+
+For Scribe, connect Linear and try asking, “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
+
+## Contribute a skill
+
+1. Create `plugins/<name>/plugin.json` with the plugin's name, version and description. The [Scribe manifest](plugins/scribe/plugin.json) is a working example.
+2. Put the workflow in `plugins/<name>/skills/<name>/SKILL.md`. Give it a frontmatter `name` and a `description` that explains when it should activate. Include any referenced guides, templates or assets in the same skill directory.
+3. Add the plugin to the [marketplace catalog](.agents/plugins/marketplace.json) and the table above. Name the account or service, if any, that members will need.
+4. From the repository root, try `codex plugin marketplace add .` and install the new entry by its `name@skill-bank`. Exercise a representative request, then open a pull request describing what worked. For updates, bump the plugin version and describe the change.
