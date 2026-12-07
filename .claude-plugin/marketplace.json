@@ -1,0 +1,19 @@
+{
+  "name": "skill-bank",
+  "description": "Reusable skills for Seven12.",
+  "owner": {
+    "name": "Seven12"
+  },
+  "plugins": [
+    {
+      "name": "scribe",
+      "source": "./plugins/scribe",
+      "description": "Capture Seven12 product knowledge in Linear and keep feature decisions traceable."
+    },
+    {
+      "name": "create-pr",
+      "source": "./plugins/create-pr",
+      "description": "Use GitHub CLI to open a pull request with an inline TSVG-authored video and attach the PR to its Linear issue."
+    }
+  ]
+}
