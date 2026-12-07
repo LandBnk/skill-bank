@@ -37,4 +37,10 @@ Use an authenticated GitHub CLI v2.99.0 or newer with push access. Check that `g
 
 ## Capture knowledge with Scribe
 
-Once the PR is open or an existing open PR is confirmed, invoke the Skill Bank Scribe skill (`$scribe`) if Linear is in scope. Pass the PR URL, the resolved Linear issue if available, the decisions and rationale behind the change, the verification results, and any open questions. Scribe checks for existing knowledge and asks for approval of the exact edit before changing an existing Linear record. Report any pending approval or unavailable skill in the final response.
+Once the PR is open or an existing open PR is confirmed, invoke the Skill Bank Scribe skill (`$scribe`) if Linear is in scope. Pass the PR URL, the resolved Linear issue if available, the decisions and rationale behind the change, the verification results, and any open questions.
+
+- Skip a Linear update when the linked PR or the issue already captures the same information.
+- Propose a comment for meaningful PR-specific context, such as what was verified, a rollout caveat, or work that remains open. Reference the relevant PR.
+- Propose a targeted edit to the issue description for lasting changes to agreed behavior, scope, acceptance criteria, or durable findings. Consolidate those changes across PRs in the description.
+
+Scribe shows the exact proposed comment or description edit and asks for approval before writing. Report any pending approval or unavailable skill in the final response.
