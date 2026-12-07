@@ -5,7 +5,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | Skill | Use it when | Account |
 | --- | --- | --- |
 | [Scribe](plugins/scribe/skills/scribe/SKILL.md) | A product discussion raises a feature request, bug, research question or decision that belongs in Linear. Scribe finds prior work and asks before changing an existing record. | Your own Seven12 Linear account |
-| [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR with an inline video walkthrough and attach the PR to its Linear issue. | GitHub CLI v2.99.0+, Linear, the TSVG plugin, and FFmpeg |
+| [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR with a narrated inline video and attach the PR to its Linear issue. | GitHub CLI v2.99.0+, Linear, the TSVG plugin, FFmpeg, and a TSVG or system voice |
 
 ## Install a skill
 
