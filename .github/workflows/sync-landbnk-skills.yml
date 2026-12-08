@@ -1,0 +1,55 @@
+name: Sync skills to LandBnk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: landbnk-skill-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'LandBnk/skill-bank' && github.ref == 'refs/heads/main'
+    environment: landbnk-skill-sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out current Skill Bank main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          path: source
+          persist-credentials: false
+
+      - name: Get a token for LandBnk
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.SKILL_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SKILL_SYNC_APP_PRIVATE_KEY }}
+          owner: LandBnk
+          repositories: LandBnk
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Check out LandBnk main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LandBnk/LandBnk
+          ref: refs/heads/main
+          path: destination
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Stage Skill Bank skills
+        run: python3 source/.github/scripts/sync_skills.py source destination
+
+      - name: Open or update the sync pull request
+        working-directory: destination
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: bash ../source/.github/scripts/publish_skill_sync.sh

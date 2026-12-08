@@ -1,4 +1,5 @@
 // node shoot.mjs N [beatIndex...]  → renders each beat late in its time, montages board-N
+// check-no-injected-code: allow — render board frames with TSVG and assemble them with ImageMagick.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

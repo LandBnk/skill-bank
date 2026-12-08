@@ -3,6 +3,7 @@
 // PNG needs ImageMagick (magick) or rsvg-convert; TSVG engines must support PNG, SVG only in browsers.
 // Colour logo from devicon first (MIT), else Simple Icons in its brand colour (CC0). Already-fetched files are kept.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+// check-no-injected-code: allow — convert logos to PNG using ImageMagick or rsvg-convert.
 import { spawnSync } from 'node:child_process';
 
 // SVG → 256 px transparent PNG (magick, else rsvg-convert)
