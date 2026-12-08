@@ -27,12 +27,11 @@ Use an authenticated GitHub CLI with access to the repository.
 2. If the PR still does not appear, add its canonical URL as a resource link using the connected Linear issue update with only `id` and `links` (for example, `links: [{ title: "GitHub PR #42", url: "https://github.com/OWNER/REPO/pull/42" }]`). If that action is unavailable, use an already configured Linear API connection with `attachmentCreate`. Reuse an existing link for the same PR. [Linear issue attachments](https://linear.app/developers/attachments)
 3. Read the issue again and confirm the PR URL appears in its attachments or Resources. In the final response, include the PR URL and any available Linear links. Say whether the Linear attachment was verified as a native GitHub link or as a Resources link. If it could not be verified, state the blocker.
 
-## Capture knowledge with Scribe
+## Update the Linear ticket after publishing
 
-Once the PR is open or an existing open PR is confirmed, invoke the Skill Bank Scribe skill (`$scribe`) if Linear is in scope. Pass the PR URL, the resolved Linear issue if available, the decisions and rationale behind the change, the verification results, and any open questions.
+For every newly opened or reused PR with Linear in scope, complete both writes below for each resolved ticket. The Create PR request authorizes this handoff. Use Scribe when available, or the connected Linear tools directly. Honor text-only requests and explicit instructions to skip Linear.
 
-- Skip a Linear update when the linked PR or the issue already captures the same information.
-- Propose a comment for meaningful PR-specific context, such as what was verified, a rollout caveat, or work that remains open. Reference the relevant PR.
-- Propose a targeted edit to the issue description for lasting changes to agreed behavior, scope, acceptance criteria, or durable findings. Consolidate those changes across PRs in the description.
+1. Read the latest ticket description. Use the actual PR diff to add or refresh a concise implementation note for this PR, preserving the objective, acceptance criteria, and outstanding work. Describe only the portion implemented for this ticket. Read back the saved description, or verify that the current note already covers the change.
+2. Then post a brief, plain-language comment on that ticket. State what the linked PR implements and summarize the main changes in one or two sentences. For partial work, name the completed portion. Use the canonical PR link and omit code, commands, and diff excerpts. Describe merge or release status only if verified.
 
-Scribe shows the exact proposed comment or description edit and asks for approval before writing. Report any pending approval or unavailable skill in the final response.
+Check the ticket's comments for this PR before posting. Reuse an equivalent implementation comment and refresh your earlier one if its summary is stale. After an ambiguous write, read back before retrying. Verify the comment and report the PR and ticket links, identifying any write that is still pending.
