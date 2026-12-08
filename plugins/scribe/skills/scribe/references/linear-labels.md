@@ -1,6 +1,6 @@
 # Seven12 issue labels
 
-Reference map checked 7 December 2026. Resolve exact IDs against `list_issue_labels(team, includeGroups=true, includeArchived=false)` at the point of use. The Product Team has workspace labels plus four team-specific workflow labels. Follow pagination. Group names identify the single-select axes. Apply their children. Project and initiative labels have separate catalogs, both empty in this snapshot.
+Reference map checked 8 December 2026. Resolve exact IDs against `list_issue_labels(team, includeGroups=true, includeArchived=false)` at the point of use. The Product Team has workspace labels plus four team-specific platform labels in the `Enviornment` group. Follow pagination. `app` and `area` are single-select axes; `Enviornment` is multi-select. Apply their children, never the group itself. Project and initiative labels have separate catalogs, both empty in this snapshot.
 
 Seven12's guide calls for one applicable app and area on product issues. Choose the affected product and domain using the input and existing record. Ask when a material choice is ambiguous. For operational work, use its actual team convention. Example: a LandBnk parcel-search defect can map to `landbnk`, `search` and `Bug`. Creating a research document about sign-in does not imply the `documents` product area.
 
@@ -31,6 +31,19 @@ Seven12's guide calls for one applicable app and area on product issues. Choose 
 | `advisory` | Expert advice and consultation concepts. |
 | `parcels` | Parcel information, saved parcels, sharing and portfolios. |
 | `gdcr` | FSI, zoning, setbacks and regulatory calculations. |
+
+## Environment
+
+The group is spelled `Enviornment` in Linear; use the live name. It is multi-select: apply every platform where the failure was observed. It matters most on bugs, because the same Firestore data is shared with TownPlanMap and a report without the platform is hard to act on.
+
+| Label | Use |
+| --- | --- |
+| `Mobile-Android` | Observed in the Android app. |
+| `Mobile-iOS` | Observed in the iOS app. |
+| `Web-Desktop` | Observed in a desktop browser. |
+| `Web-Mobile` | Observed in a mobile browser. |
+
+Take the platform from the report, recording or reporter. If it is unknown, ask together with any other missing bug detail; do not guess it.
 
 ## Ungrouped
 

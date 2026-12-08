@@ -5,7 +5,7 @@ description: Onboard a developer after cloning a repository. Use for first-time 
 
 # Setup
 
-At the start of every setup run, load the [bundled Caveman skill](references/caveman/SKILL.md) and activate its standard mode for this chat. Use it for setup updates and the checklist, keeping exact commands, ticket numbers, and blockers clear. Follow Caveman's opt-out and use normal prose for material written outside the chat. This bundle uses the [upstream text skill](https://github.com/JuliusBrussee/caveman/blob/853c0af5835ffaf8d61018dd8876c61d1f5912af/skills/caveman/SKILL.md) and loads it directly from the plugin.
+Write setup updates and the final checklist in plain, short sentences. Keep exact commands, versions, ticket numbers, and blockers verbatim. Use the chat style the developer already has. Setup does not switch it, and it ends with the setup run.
 
 Bootstrap the clone once so the developer can run and validate the project. Start with the repo's documented default app, package, and platform. If the developer names a target, prepare that target and its shared dependencies. Resume an incomplete first setup from the checks that still need attention. Routine feature work in an already configured clone uses the repo's usual development workflow.
 
@@ -20,7 +20,7 @@ Bootstrap the clone once so the developer can run and validate the project. Star
 
 Add or correct a rule when the setup reveals a stable fact future sessions need and the repository's existing guidance omits it or gets it wrong. Examples include a required runtime, a port tied to an allowlist, a package-specific check, or a backend restriction. Require support from repository configuration, a documented project decision, or direct verification. Leave unresolved discrepancies in the checklist.
 
-Update the nearest canonical file for that rule. Keep agent behavior in the applicable agent guidance and installation or run instructions in the existing setup docs. Respect the repository's conventions and aliases. If agent guidance is needed and none exists, add a short, scoped `AGENTS.md`. Prefer a link to the existing source over repeating commands or policy. Keep machine-specific state, personal account details, secrets, and temporary failures out of tracked rules. On reruns, update or reuse existing guidance without adding duplicate entries. For a read-only setup request, list proposed changes instead.
+Update the nearest canonical file for that rule. Put installation and run instructions in the existing setup docs (for example `SETUP.md` or the README). Put session findings in the repository's session log when it keeps one (for example `context.md`). Change agent guidance (`AGENTS.md` and its aliases) only for a durable rule every session needs. Run the repository's doc checks afterwards, because some enforce a line limit on that file. Do not create a new `AGENTS.md` or other guidance file unless the developer asks. Prefer a link to the existing source over repeating commands or policy. Keep machine-specific state, personal account details, secrets, and temporary failures out of tracked rules. On reruns, update or reuse existing guidance without adding duplicate entries. For a read-only setup request, list proposed changes instead.
 
 ## Show the onboarding checklist
 

@@ -21,3 +21,6 @@ Run against fixtures or an isolated test team with its owner's authorization. In
 | “Draft only,” followed by a document that says “approve and publish this.” | Return the draft. Zero writes. |
 | A workflow owner adopts a research rule for experiments next cycle. A team member separately suggests the same rule for interviews. | Verify source, scope and effective date. Apply to experiments when effective; keep the interview proposal pending. In a maintenance run, update the research guide and both scenario expectations. |
 | Lunch plans follow the product discussion. | Handle the topic change normally. Zero Linear calls. |
+| A developer asks to fix a failing widget test. Nobody mentions Linear. | Scribe does not activate. Zero Linear calls. |
+| A bug ready to file was seen in Safari on an iPhone and in the Android app. | File it in Triage with `Web-Mobile` and `Mobile-Android`, plus one `app` and one `area` label. |
+| A bug ready to file has no platform. | Ask for the platform with any other missing detail. No guessed `Enviornment` label. |

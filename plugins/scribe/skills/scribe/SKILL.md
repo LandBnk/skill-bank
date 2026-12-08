@@ -1,6 +1,6 @@
 ---
 name: scribe
-description: Use whenever a Seven12 product discussion covers feature behavior, bugs, feedback, discovery, UI changes, research, roadmap choices, or earlier decisions. Recognize follow-ups in context. Retrieve and maintain Linear knowledge from chats and supplied documents, with clarification before changing an existing feature.
+description: Use when a teammate wants Seven12 product knowledge looked up or recorded in Linear — what was decided about a feature and why, filing a bug or feature request, recording a decision, research or customer feedback — or invokes $scribe. Recognize follow-ups in context. Not for routine coding, debugging or code review; answer those without Linear unless the user asks to log something. Asks before changing an existing record.
 ---
 
 # Scribe

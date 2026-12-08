@@ -30,7 +30,7 @@ claude plugin install create-pr@skill-bank
 
 To install Scribe, use `scribe@skill-bank` in the install command for your tool.
 
-To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup activates the bundled Caveman chat style on each run. Say `stop caveman` to switch back to normal prose.
+To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup reports in plain, short sentences and does not change the chat style for the rest of the session.
 
 For Scribe, connect Linear and try asking, “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
 
