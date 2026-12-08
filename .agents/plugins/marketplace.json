@@ -5,6 +5,18 @@
   },
   "plugins": [
     {
+      "name": "setup",
+      "source": {
+        "source": "local",
+        "path": "./plugins/setup"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "scribe",
       "source": {
         "source": "local",

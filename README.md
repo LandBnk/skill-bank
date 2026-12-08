@@ -4,6 +4,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 
 | Skill | Use it when | Account |
 | --- | --- | --- |
+| [Setup](plugins/setup/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
 | [Scribe](plugins/scribe/skills/scribe/SKILL.md) | A product discussion raises a feature request, bug, research question or decision that belongs in Linear. Scribe finds prior work and asks before changing an existing record. | Your own Seven12 Linear account |
 | [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR with a narrated inline video and attach the PR to its Linear issue. | GitHub CLI v2.99.0+, Linear, the TSVG plugin, FFmpeg, and a TSVG or system voice |
 | [TSVG](plugins/tsvg/skills/tsvg/SKILL.md) | Create and edit narrated TSVG videos using the style catalog, Tech Explainer or Codebase Explainer. | Node.js and Chrome. FFmpeg and Kokoro are used for local narration. |
@@ -29,6 +30,8 @@ claude plugin install create-pr@skill-bank
 ```
 
 To install Scribe, use `scribe@skill-bank` in the install command for your tool.
+
+To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup activates the bundled Caveman chat style on each run. Say `stop caveman` to switch back to normal prose.
 
 To install TSVG, use `tsvg@skill-bank` in the install command for your tool. The plugin includes the CLI, templates, and both explainer skills. It is sourced from [upstream TSVG](https://github.com/Panth977/tsvg/tree/d5828f94c1ef3cf2e34f0f10feb021e643e6ee7a).
 
