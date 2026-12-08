@@ -1,0 +1,4 @@
+interface:
+  display_name: "Setup"
+  short_description: "Set up a freshly cloned repository for development"
+  default_prompt: "Use $setup to set up this fresh clone and verify that I can run and validate the project."

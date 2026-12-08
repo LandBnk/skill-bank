@@ -6,6 +6,11 @@
   },
   "plugins": [
     {
+      "name": "setup",
+      "source": "./plugins/setup",
+      "description": "Prepare and verify local development setup after cloning a repository."
+    },
+    {
       "name": "scribe",
       "source": "./plugins/scribe",
       "description": "Capture Seven12 product knowledge in Linear and keep feature decisions traceable."
