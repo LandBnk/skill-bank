@@ -18,12 +18,7 @@
     {
       "name": "create-pr",
       "source": "./plugins/create-pr",
-      "description": "Use GitHub CLI to open a pull request with an inline TSVG-authored video and attach the PR to its Linear issue."
-    },
-    {
-      "name": "tsvg",
-      "source": "./plugins/tsvg",
-      "description": "Create, check, preview and package TSVG videos with the TSVG CLI and explainer skills."
+      "description": "Open a GitHub pull request and link its Linear issue."
     }
   ]
 }

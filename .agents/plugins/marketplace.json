@@ -39,18 +39,6 @@
         "authentication": "ON_USE"
       },
       "category": "Productivity"
-    },
-    {
-      "name": "tsvg",
-      "source": {
-        "source": "local",
-        "path": "./plugins/tsvg"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_USE"
-      },
-      "category": "Productivity"
     }
   ]
 }
