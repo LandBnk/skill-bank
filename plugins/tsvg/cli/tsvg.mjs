@@ -24,6 +24,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, rmSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve, relative, extname, basename } from 'node:path';
 import { createHash } from 'node:crypto';
+// check-no-injected-code: allow — the CLI invokes local media and voice tools for its subcommands.
 import { spawn, spawnSync } from 'node:child_process';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { createServer } from 'node:http';

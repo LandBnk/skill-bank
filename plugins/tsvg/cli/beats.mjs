@@ -1,5 +1,6 @@
 // Beat / onset times of an audio file (for <music beats="id">): spectral-flux onsets on a mono 22 kHz decode,
 // adaptive threshold, then snapped to the dominant inter-onset period so the list is a steady beat grid.
+// check-no-injected-code: allow — the beat detector invokes FFmpeg to decode input audio.
 import { spawnSync } from 'node:child_process';
 export function detectBeats(file, { min = 0.25 } = {}) {
   const sr = 22050, hop = 256, win = 1024;
