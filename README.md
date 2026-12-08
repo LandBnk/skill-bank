@@ -6,8 +6,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | --- | --- | --- |
 | [Setup](plugins/setup/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
 | [Scribe](plugins/scribe/skills/scribe/SKILL.md) | A product discussion raises a feature request, bug, research question or decision that belongs in Linear. Scribe finds prior work and asks before changing an existing record. | Your own Seven12 Linear account |
-| [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR with a narrated inline video and attach the PR to its Linear issue. | GitHub CLI v2.99.0+, Linear, the TSVG plugin, FFmpeg, and a TSVG or system voice |
-| [TSVG](plugins/tsvg/skills/tsvg/SKILL.md) | Create and edit narrated TSVG videos using the style catalog, Tech Explainer or Codebase Explainer. | Node.js and Chrome. FFmpeg and Kokoro are used for local narration. |
+| [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
 
 ## Install a skill
 
@@ -33,20 +32,18 @@ To install Scribe, use `scribe@skill-bank` in the install command for your tool.
 
 To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup activates the bundled Caveman chat style on each run. Say `stop caveman` to switch back to normal prose.
 
-To install TSVG, use `tsvg@skill-bank` in the install command for your tool. The plugin includes the CLI, templates, and both explainer skills. It is sourced from [upstream TSVG](https://github.com/Panth977/tsvg/tree/d5828f94c1ef3cf2e34f0f10feb021e643e6ee7a).
-
 For Scribe, connect Linear and try asking, “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
 
 ## Contribute a skill
 
-1. Create `plugins/<name>/plugin.json` with the plugin's name, version and description. The [Scribe manifest](plugins/scribe/plugin.json) is a working example.
-2. Put the workflow in `plugins/<name>/skills/<name>/SKILL.md`. Give it a frontmatter `name` and a `description` that explains when it should activate. Include any referenced guides, templates or assets in the same skill directory.
-3. Add the plugin to the [Codex marketplace](.agents/plugins/marketplace.json), the [Claude Code marketplace](.claude-plugin/marketplace.json), and the table above. Name the account or service, if any, that members will need.
-4. From the repository root, try `codex plugin marketplace add .` and install the new entry by its `name@skill-bank`. Exercise a representative request, then open a pull request describing what worked. For updates, bump the plugin version and describe the change.
+1. Develop each new plugin under [`development/`](development/README.md). Create `development/<plugin>/plugin.json` with its name, version and description. The [Scribe manifest](plugins/scribe/plugin.json) is a working example.
+2. Put the workflow in `development/<plugin>/skills/<skill>/SKILL.md`. Give it a frontmatter `name` and a `description` that explains when it should activate. Keep its guides, templates and assets in the same bundle.
+3. When the entire bundle is ready to ship to LandBnk, move it to `plugins/<plugin>/`. Add it to the [Codex marketplace](.agents/plugins/marketplace.json), the [Claude Code marketplace](.claude-plugin/marketplace.json), and the table above. Name the account or service, if any, that members will need.
+4. From the repository root, try `codex plugin marketplace add .` and install the entry by its `name@skill-bank`. Exercise a representative request, then open a pull request describing what worked. For updates, bump the plugin version and describe the change.
 
 ## Sync skills to LandBnk
 
-The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It finds skills at `plugins/<plugin>/skills/<skill>/SKILL.md`, copies their tracked plugin bundles to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keeping plugin bundles together preserves relative paths to assets and tools such as the TSVG CLI. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
+The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It scans only `plugins/<plugin>/skills/<skill>/SKILL.md`, copies the complete tracked plugin bundles to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keep any draft skill in `development/` in its own bundle because everything in a release-ready bundle is copied. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
 
 The workflow opens or updates one draft PR from `codex/skill-bank-sync`. The generated directory and the links listed in its `skills.json` manifest are managed by the sync. Keep LandBnk-specific skills in their own directories under `.agents/skills/`. A name collision with a local directory or link fails the run.
 

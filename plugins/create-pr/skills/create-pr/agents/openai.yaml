@@ -1,4 +1,4 @@
 interface:
-  display_name: "Create PR with TSVG and Linear"
-  short_description: "Open a PR, attach a walkthrough, and link Linear"
-  default_prompt: "Use $create-pr to open a draft pull request with GitHub CLI, embed a TSVG-authored MP4, and attach the PR to the associated Linear issue."
+  display_name: "Create PR"
+  short_description: "Open a GitHub PR and link its Linear issue"
+  default_prompt: "Use $create-pr to open a draft pull request and link its Linear issue."
