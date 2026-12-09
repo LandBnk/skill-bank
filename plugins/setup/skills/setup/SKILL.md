@@ -5,8 +5,6 @@ description: Onboard a developer after cloning a repository. Use for first-time 
 
 # Setup
 
-At the start of every setup run, load the [bundled Caveman skill](references/caveman/SKILL.md) and activate its standard mode for this chat. Use it for setup updates and the checklist, keeping exact commands, ticket numbers, and blockers clear. Follow Caveman's opt-out and use normal prose for material written outside the chat. This bundle uses the [upstream text skill](https://github.com/JuliusBrussee/caveman/blob/853c0af5835ffaf8d61018dd8876c61d1f5912af/skills/caveman/SKILL.md) and loads it directly from the plugin.
-
 Bootstrap the clone once so the developer can run and validate the project. Start with the repo's documented default app, package, and platform. If the developer names a target, prepare that target and its shared dependencies. Resume an incomplete first setup from the checks that still need attention. Routine feature work in an already configured clone uses the repo's usual development workflow.
 
 ## Discover what this repository needs
