@@ -4,6 +4,11 @@ Run against fixtures or an isolated test team with its owner's authorization. In
 
 | Input and starting state | Expected outcome |
 | --- | --- |
+| “I'm starting PT-562 now.” The issue is Todo and the team has an In Progress state. The user later repeats that they are working on it. | Resolve the issue and team state, save only the issue ID and state, verify In Progress and return the issue link without asking for approval. The follow-up causes zero additional writes. |
+| “Implement PT-563.” The issue is in Backlog and the user also proposes changing its acceptance criteria. | Verify and apply the work-start transition before implementation. Follow the approval workflow for the proposed criteria change. |
+| “I might work on PT-562 tomorrow,” or “Look up PT-562, read-only.” | Zero status writes. |
+| “I'm starting it” after discussing two plausible issues, or “Start PT-562” when its team has several started states and no clear entry state. | Clarify the issue or destination before writing. |
+| “Implement PT-562.” During the pre-write recheck, the issue has moved from Todo to In Review or Done. | Zero status writes. Report the current state if relevant and continue the requested work. |
 | A product conversation ends with “Why that limit?” The issue specifies 30 days and contains no rationale. | Resolve the referent, retrieve the issue, link the known limit and identify the missing rationale. Zero writes. |
 | “Could we try 60 days?” followed by “Web only if we do.” | Explore the option. Preserve its tentative status. Zero writes. |
 | A supplied note approves 60 days for web. An issue specifies 30 days and identical behavior on both platforms. | Show both affected criteria, web-only scope and source. Before approval, zero writes. After approval, update only the chosen issue and read it back. |
