@@ -5,7 +5,13 @@ description: Onboard a developer after cloning a repository. Use for first-time 
 
 # Setup
 
+Write setup updates and the final checklist in plain, short sentences. Keep exact commands, versions, ticket numbers, and blockers verbatim. Apply this guidance to setup messages.
+
 Bootstrap the clone once so the developer can run and validate the project. Start with the repo's documented default app, package, and platform. If the developer names a target, prepare that target and its shared dependencies. Resume an incomplete first setup from the checks that still need attention. Routine feature work in an already configured clone uses the repo's usual development workflow.
+
+## Use GitHub tools
+
+Use the connected GitHub tools for GitHub work in scope. Setup exposes GitHub's full MCP toolset through `https://api.githubcopilot.com/mcp/x/all`. Use the developer's authenticated GitHub connection and follow the host's approval settings for writes. When the host needs a token, use its credential prompt or, for the bundled Claude Code connection, `GITHUB_PAT_TOKEN` from the developer's environment. If GitHub access is missing, continue independent setup checks and report the access needed for the GitHub step.
 
 ## Discover what this repository needs
 
@@ -18,7 +24,7 @@ Bootstrap the clone once so the developer can run and validate the project. Star
 
 Add or correct a rule when the setup reveals a stable fact future sessions need and the repository's existing guidance omits it or gets it wrong. Examples include a required runtime, a port tied to an allowlist, a package-specific check, or a backend restriction. Require support from repository configuration, a documented project decision, or direct verification. Leave unresolved discrepancies in the checklist.
 
-Update the nearest canonical file for that rule. Keep agent behavior in the applicable agent guidance and installation or run instructions in the existing setup docs. Respect the repository's conventions and aliases. If agent guidance is needed and none exists, add a short, scoped `AGENTS.md`. Prefer a link to the existing source over repeating commands or policy. Keep machine-specific state, personal account details, secrets, and temporary failures out of tracked rules. On reruns, update or reuse existing guidance without adding duplicate entries. For a read-only setup request, list proposed changes instead.
+Update the nearest canonical file for that rule. Put installation and run instructions in the existing setup docs (for example `SETUP.md` or the README). Put session findings in the repository's session log when it keeps one (for example `context.md`). Create or edit agent guidance (`AGENTS.md` and its aliases) only when the developer asks. Run the repository's documentation checks after changing tracked documentation. Prefer a link to the existing source over repeating commands or policy. Keep machine-specific state, personal account details, secrets, and temporary failures out of tracked rules. On reruns, update or reuse existing guidance without adding duplicate entries. For a read-only setup request, list proposed changes instead.
 
 ## Show the onboarding checklist
 

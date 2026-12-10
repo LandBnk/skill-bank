@@ -1,6 +1,6 @@
 ---
 name: scribe
-description: Use when a user starts work on a Seven12 Linear issue or asks Codex to implement it. Also use whenever a Seven12 product discussion covers feature behavior, bugs, feedback, discovery, UI changes, research, roadmap choices, or earlier decisions. Recognize follow-ups in context. Retrieve and maintain Linear knowledge from chats and supplied documents, clarifying vague assigned issues with their developers.
+description: Use when a teammate starts work on a Seven12 Linear issue, asks you to implement it, wants product knowledge looked up or recorded in Linear, or invokes $scribe. Recognize follow-ups in context. Routine coding, debugging, and code review only use Scribe when one of those triggers applies. Clarify vague assigned issues with their developers.
 ---
 
 # Scribe
