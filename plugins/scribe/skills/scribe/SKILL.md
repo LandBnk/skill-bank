@@ -1,6 +1,6 @@
 ---
 name: scribe
-description: Use when a teammate starts work on a Seven12 Linear issue, asks you to implement it, wants product knowledge looked up or recorded in Linear, or invokes $scribe. Recognize follow-ups in context. Routine coding, debugging, and code review only use Scribe when one of those triggers applies. Clarify vague assigned issues with their developers.
+description: Use when a teammate starts a Seven12 repo improvement with or without a ticket, starts work on a Seven12 Linear issue, asks you to implement it, wants product knowledge looked up or recorded in Linear, or invokes $scribe. Recognize follow-ups in context. Routine coding, debugging, and code review only use Scribe when the task meets one of these triggers. Clarify vague assigned issues with their developers.
 ---
 
 # Scribe
@@ -8,6 +8,13 @@ description: Use when a teammate starts work on a Seven12 Linear issue, asks you
 Use the current conversation, supplied documents and the signed-in user's Linear MCP connection. A teammate can invoke `$scribe` with no arguments. For another conversation, use a supplied accessible link or excerpt. Resolve “it,” “web only” and similar follow-ups against the thread. When the topic changes, follow the user's new intent.
 
 ## Start with the user's intent
+
+When the user starts improving a Seven12 repo and the conversation has no ticket for that work, ask once at the outset, “Which Linear ticket should we use for this improvement?” Present exactly two choices and wait for the selection before taking either ticket action.
+
+- **I'll share the ticket link** — accept the user's Linear link or issue ID, verify the issue, then use the work-start workflow below.
+- **Propose a ticket** — follow the [ticket proposal SOP](references/ticket-proposal.md) to investigate the affected workflow and present a proposal in chat.
+
+Carry the choice forward on follow-ups. An issue already identified for this task goes directly to the work-start workflow. A question about possible improvements alone is brainstorming. Honor an explicit request to skip ticketing.
 
 When the user says they are starting an identifiable Linear issue or asks Codex to begin its implementation, [move the issue to In Progress](references/linear-updates.md#start-work-on-an-issue) as soon as the issue and its workflow are verified. The work-start request authorizes this status change without a separate approval. Run it at the start of the work, even if requirements clarification is still needed.
 
