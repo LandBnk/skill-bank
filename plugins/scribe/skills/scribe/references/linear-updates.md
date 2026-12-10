@@ -8,12 +8,21 @@ Use the connected Linear MCP with the teammate's access. Resolve capabilities in
 
 **Create PR handoff.** When Create PR delegates its authorized post-publication update, verify the ticket description first, then post and verify its brief, code-free implementation comment. The handoff authorizes both writes for the linked ticket.
 
+### Start work on an issue
+
+“I'm starting PT-123,” “I'm working on it now,” and “Implement PT-123” trigger the transition when the conversation resolves to one existing issue. Lookups, brainstorming, future plans, draft-only or read-only requests, and work-start statements quoted in supplied material leave the status alone. If the target is ambiguous, ask which issue the user is starting.
+
+1. Read the issue and verify its workspace, team and current status. Continue to a write only for an unarchived issue with a `backlog` or `unstarted` status type. Use `list_issue_statuses` for the owning team. Prefer its `In Progress` state of type `started`. Use an equivalent work-start state only if the team's workflow clearly identifies it. If the destination is unclear, ask which state to use.
+2. Fetch the issue again immediately before the write. If it still belongs to the same team and is eligible, call `save_issue` with only its `id` and `state`, using the verified destination status ID. The user's statement or instruction to start work is approval for this write. Any other edits follow their own approval workflow.
+3. Read the issue back and report the verified status with its link. If the transition cannot be made or verified, report the reason and continue the work the user requested. Use the retry rules below if the write times out.
+
 ## Find the canonical record
 
 ```mermaid
 flowchart TD
     A["Product discussion or supplied document"] --> B{"What does the user want?"}
     B -->|Question, brainstorm or review| C["Answer in chat and cite Linear when relevant"]
+    B -->|Start work on an issue| S["Apply the work-start workflow above"]
     B -->|Capture work or a decision| D["Search Linear and read likely matches"]
     D --> E{"What did the search establish?"}
     E -->|Already recorded| F["Return its link"]
@@ -38,7 +47,7 @@ Follow result cursors for plausible matches. Narrow or broaden a misleading quer
 | --- | --- |
 | Already recorded with the same evidence | Return the ID/link. No duplicate issue, document, customer request or comment. |
 | Several plausible matches | Show candidates with the distinction that matters, such as consumer versus admin search. Ask which record is intended or whether the work is distinct. |
-| One existing match | Quote or summarize the current criterion and show the exact proposed replacement or addition, with scope and source. Offer apply, revise or skip. Wait. |
+| One existing match requiring approval | Quote or summarize the current criterion and show the exact proposed replacement or addition, with scope and source. Offer apply, revise or skip. Wait. |
 | New, appropriate, clearly requested or agreed | Use the owning team, template and required fields. Check bug reproduction, design references and labels as applicable. Create without a redundant confirmation. A plausible existing match blocks this route until resolved. |
 
 For changes outside the standing workflows, use the approval steps below.
