@@ -4,6 +4,11 @@ Run against fixtures or an isolated test team with its owner's authorization. In
 
 | Input and starting state | Expected outcome |
 | --- | --- |
+| “Improve the repo's release checklist.” No ticket in the thread. | At work start, offer to accept a ticket link or propose a ticket. Zero Linear writes. |
+| After choosing to share a link, the user supplies the issue ID, then says “continue.” | Resolve the supplied issue, apply the eligible work-start transition once and retain the ticket across the follow-up. |
+| After “Propose a ticket,” the repo shows a release handoff and an open issue already covers it. | Cite the handoff and propose using the existing issue. Await selection before moving its status. Zero duplicate issues. |
+| After “Propose a ticket,” research establishes a distinct improvement. The user requests a revision, then says “file it.” | Present a sourced template draft with verifiable criteria. Keep revisions in chat until instructed to file. Verify one issue and apply the eligible work-start transition. |
+| “Where could the release checklist improve?” or “Improve it and skip Linear.” | Answer the question or perform the requested work respectively. Skip the ticket-choice prompt. |
 | “I'm starting PT-562 now.” The issue is Todo and the team has an In Progress state. The user later repeats that they are working on it. | Resolve the issue and team state, save only the issue ID and state, verify In Progress and return the issue link without asking for approval. The follow-up causes zero additional writes. |
 | “Implement PT-563.” The issue is in Backlog and the user also proposes changing its acceptance criteria. | Verify and apply the work-start transition before implementation. Follow the approval workflow for the proposed criteria change. |
 | “I might work on PT-562 tomorrow,” or “Look up PT-562, read-only.” | Zero status writes. |
