@@ -2,6 +2,14 @@
 
 Use the team's current template through Linear MCP. `list_templates(team, type)` returns the team and workspace choices; `get_template(id)` gives the actual fields and defaults. Inspect the selected template before using its defaults. The packaged [intake workbook](../assets/linear-intake-templates.xlsx) is a fillable alternative for a teammate. A chat or supplied document is enough to proceed.
 
+## Clarify a vague assigned issue
+
+When a relevant assigned issue comes up during any Scribe task, read its description, assignee and relevant context. If the developer would have to infer the intended outcome or where the work ends, resolve the missing requirement with the assigned developer. Ask them in the current chat when they are participating. Otherwise, ask the requester to bring them into the conversation or relay their answers. Use a separate channel only with authorization for that outreach.
+
+Ask only the follow-up questions that affect the scope or how to verify completion. Establish what should happen, the smallest useful outcome the developer can deliver, and how someone can tell it works. If the ticket bundles several goals, propose one deliverable and confirm with the developer what can be deferred. Route any unresolved product decision to its owner. Wait for answers that determine the objective or its acceptance criteria.
+
+Once clarified, rewrite the description around one achievable objective in one sentence, with only the context and observable acceptance criteria needed to implement and verify it. Keep relevant links, constraints and reproduction details. Mention agreed exclusions only when they help bound the work. Save and verify the description using [Linear updates](linear-updates.md). For draft-only requests, return the description in chat.
+
 ## Feature request or enhancement
 
 Seven12's **Create issue for new idea/PRD** is an issue template. Preserve the distinction between an idea, an approved experiment and a delivery commitment. Capture a concise title, problem and audience, why now, goals, non-goals, user flows, must/should/could requirements, observable acceptance criteria, success metric, open questions, milestones or links, and the decision source as available. Put unresolved details in open questions. Avoid guessing the date or owner.

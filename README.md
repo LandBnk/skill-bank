@@ -5,7 +5,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | Skill | Use it when | Account |
 | --- | --- | --- |
 | [Setup](plugins/setup/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
-| [Scribe](plugins/scribe/skills/scribe/SKILL.md) | A product discussion raises a feature request, bug, research question or decision that belongs in Linear. Scribe finds prior work and asks before changing an existing record. | Your own Seven12 Linear account |
+| [Scribe](plugins/scribe/skills/scribe/SKILL.md) | You start work on a Linear issue or discuss a feature request, bug, research question or decision. Scribe tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
 | [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
 
 ## Install a skill
