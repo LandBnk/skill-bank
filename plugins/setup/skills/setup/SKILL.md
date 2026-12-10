@@ -9,6 +9,10 @@ Write setup updates and the final checklist in plain, short sentences. Keep exac
 
 Bootstrap the clone once so the developer can run and validate the project. Start with the repo's documented default app, package, and platform. If the developer names a target, prepare that target and its shared dependencies. Resume an incomplete first setup from the checks that still need attention. Routine feature work in an already configured clone uses the repo's usual development workflow.
 
+## Use GitHub tools
+
+Use the connected GitHub tools for GitHub work in scope. Setup exposes GitHub's full MCP toolset through `https://api.githubcopilot.com/mcp/x/all`. Use the developer's authenticated GitHub connection and follow the host's approval settings for writes. When the host needs a token, use its credential prompt or, for the bundled Claude Code connection, `GITHUB_PAT_TOKEN` from the developer's environment. If GitHub access is missing, continue independent setup checks and report the access needed for the GitHub step.
+
 ## Discover what this repository needs
 
 1. Identify the repository root and relevant package or app. Read the applicable agent instructions and setup entry point. Use this branch's runtime pins, CI, package manifests, and scripts to settle questions about which commands and versions apply. Treat a version used only in CI as a reference until repo guidance or compatibility evidence makes it a local requirement.
