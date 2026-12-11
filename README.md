@@ -4,49 +4,48 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 
 | Skill | Use it when | Account |
 | --- | --- | --- |
-| [Setup](plugins/setup/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
-| [Scribe](plugins/scribe/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
-| [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
-| [Prompt log](plugins/prompt-log/README.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
+| [Setup](plugins/skill-bank/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
+| [Scribe](plugins/skill-bank/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
+| [Create PR](plugins/skill-bank/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
+| [Prompt log](plugins/skill-bank/PROMPT-LOG.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
 
-## Install a skill
+## Install Skill Bank
 
-For a team-managed rollout, a workspace admin can import `LandBnk/skill-bank` in **Admin → Plugins → Add → Import marketplace**, using the repository root and the `main` branch. Set installation for the intended roles and enable each skill's required apps. Members sign in to those apps with their own accounts. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
+Install `skill-bank@skill-bank` once to get Setup, Scribe, and Create PR. The Codex package also includes the Prompt log hook.
 
-To install Create PR, use the commands for your tool. `LandBnk/skill-bank` is a public repository, so no special Git access is needed.
+For a team-managed rollout, a workspace admin can import `LandBnk/skill-bank` under **Admin → Plugins → Add → Import marketplace**, using the repository root and the `main` branch. After import, set **Installation policy** to **Installed** for the intended roles and enable the required apps. GitHub import uses workspace installation settings. Members sign in to connected apps with their own accounts. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
 
 ### Codex CLI
 
 ```sh
 codex plugin marketplace add LandBnk/skill-bank --ref main
-codex plugin add create-pr@skill-bank
+codex plugin add skill-bank@skill-bank
 ```
+
+For Prompt log, review and trust the hook under Codex `/hooks`. It registers automatically with an eligible ChatGPT login. See the [Prompt log guide](plugins/skill-bank/PROMPT-LOG.md) for what it collects and how to set it up.
 
 ### Claude Code
 
 ```sh
 claude plugin marketplace add LandBnk/skill-bank
-claude plugin install create-pr@skill-bank
+claude plugin install skill-bank@skill-bank
 ```
 
-To install Scribe, use `scribe@skill-bank` in the install command for your tool.
+If you previously installed standalone Skill Bank plugins, uninstall the old entries after installing `skill-bank@skill-bank` so each skill and hook is loaded once.
 
-To install Prompt log (Codex only), use `prompt-log@skill-bank`, then turn it on in Codex `/hooks` (see its [setup steps](plugins/prompt-log/README.md)). If you sign in to Codex with ChatGPT, it registers you automatically.
+After cloning a repository, select Setup in the Codex skill picker or run `/skill-bank:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default.
 
-To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup reports in plain, short sentences and does not change the chat style for the rest of the session.
-
-For Scribe, connect Linear and try asking, “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
+For Scribe, connect Linear and try asking “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
 
 ## Contribute a skill
 
-1. Develop each new plugin under [`development/`](development/README.md). Create `development/<plugin>/plugin.json` with its name, version and description. The [Scribe manifest](plugins/scribe/plugin.json) is a working example.
-2. Put the workflow in `development/<plugin>/skills/<skill>/SKILL.md`. Give it a frontmatter `name` and a `description` that explains when it should activate. Keep its guides, templates and assets in the same bundle.
-3. When the entire bundle is ready to ship to LandBnk, move it to `plugins/<plugin>/`. Add it to the [Codex marketplace](.agents/plugins/marketplace.json), the [Claude Code marketplace](.claude-plugin/marketplace.json), and the table above. Name the account or service, if any, that members will need.
-4. From the repository root, try `codex plugin marketplace add .` and install the entry by its `name@skill-bank`. Exercise a representative request, then open a pull request describing what worked. For updates, bump the plugin version and describe the change.
+1. Develop draft skills under [`development/`](development/README.md). Give each skill a `SKILL.md` with a frontmatter `name` and a `description` that explains when it should activate. Keep its guides, templates, and assets in the skill directory.
+2. Move release-ready skills into [`plugins/skill-bank/skills/`](plugins/skill-bank/skills/) and add them to the table above. List any account or service members need.
+3. From the repository root, run `codex plugin marketplace add .` and `codex plugin add skill-bank@skill-bank`. Exercise a representative request, then open a pull request describing what worked. Bump the version in both the [portable manifest](plugins/skill-bank/plugin.json) and the [Claude Code manifest](plugins/skill-bank/.claude-plugin/plugin.json) for updates.
 
 ## Sync skills to LandBnk
 
-The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It scans only `plugins/<plugin>/skills/<skill>/SKILL.md`, copies the complete tracked plugin bundles to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keep any draft skill in `development/` in its own bundle because everything in a release-ready bundle is copied. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
+The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It discovers released skills under `plugins/skill-bank/skills/`, copies the complete tracked plugin bundle to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keep draft skills in `development/`. Codex loads hooks through the installed plugin. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
 
 The workflow opens or updates one draft PR from `codex/skill-bank-sync`. The generated directory and the links listed in its `skills.json` manifest are managed by the sync. Keep LandBnk-specific skills in their own directories under `.agents/skills/`. A name collision with a local directory or link fails the run.
 

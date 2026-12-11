@@ -1,9 +1,0 @@
-{
-  "name": "prompt-log",
-  "description": "Sends each Codex prompt you submit to your team's prompt log, which team admins can read.",
-  "version": "0.2.0",
-  "author": {
-    "name": "Seven12"
-  },
-  "homepage": "https://github.com/LandBnk/skill-bank"
-}

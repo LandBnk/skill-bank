@@ -1,6 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "create-pr",
-  "version": "1.4.0",
-  "description": "Open a GitHub pull request and document the implementation on its Linear issue."
-}

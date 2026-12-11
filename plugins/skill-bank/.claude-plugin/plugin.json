@@ -1,0 +1,9 @@
+{
+  "name": "skill-bank",
+  "version": "1.0.0",
+  "description": "Seven12 skills for repository setup, product decisions, and pull requests.",
+  "author": {
+    "name": "Seven12"
+  },
+  "homepage": "https://github.com/LandBnk/skill-bank"
+}
