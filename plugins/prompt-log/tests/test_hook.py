@@ -114,6 +114,13 @@ class RedactTruncate(Base):
         self.assertTrue(rec["prompt"].endswith("…[truncated]"))
         self.assertEqual(u16(rec["prompt"]), 32000)
 
+    def test_huge_pem_header_prompt_is_fast(self):
+        prompt = "-----BEGIN RSA PRIVATE KEY-----\n" * 6200  # ~200 KB
+        t = time.monotonic()
+        rec = hook.build_record({"prompt": prompt})
+        self.assertLess(time.monotonic() - t, 1.5)
+        self.assertLessEqual(u16(rec["prompt"]), 32000)
+
     def test_other_patterns(self):
         self.assertEqual(hook.redact_prompt("k sk-proj-" + "A" * 20 + " z"), "k [REDACTED] z")
         self.assertEqual(hook.redact_prompt("AKIA" + "A" * 16), "[REDACTED]")
@@ -274,6 +281,19 @@ class Hook(Base):
         cfg = {"endpoint": "http://127.0.0.1:1/api/ingest", "token": "cpl_test"}
         self.assertEqual(hook.send(cfg, self.rec(1), 1.0), "retry")
 
+    def test_non_204_2xx_is_not_delivered(self):
+        for status in (200, 201, 202):
+            s = self.stub(status=status)
+            cfg = {"endpoint": s.url, "token": "cpl_test"}
+            self.assertEqual(hook.send(cfg, self.rec(1), 2.0), "retry", status)
+            self.assertEqual(hook.send(cfg, self.rec(1), 2.0, setup=True), "drop", status)
+
+    def test_200_keeps_record_in_spool(self):
+        s = self.stub(status=200)
+        self.configure(s.url)
+        self.run_main({"prompt": "hello", "session_id": "s"})
+        self.assertEqual(len(self.spool_lines()), 1)
+
 
 class Hardening(Base):
     def test_bearer_redaction_is_ascii_boundary(self):
@@ -371,6 +391,16 @@ class Hardening(Base):
         left = [json.loads(ln)["event_id"] for ln in self.spool_lines()]
         self.assertEqual(left, [recs[1]["event_id"], recs[2]["event_id"]])
 
+    def test_non_str_event_id_is_skipped(self):
+        s = self.stub()
+        cfg = {"endpoint": s.url, "token": "cpl_test"}
+        a = self.rec(0)
+        self.home.mkdir(parents=True, exist_ok=True)
+        (self.home / "spool.jsonl").write_text(json.dumps({"event_id": ["x"]}) + "\n" + json.dumps(a) + "\n")
+        self.assertEqual(hook.flush_spool(self.home, cfg, time.monotonic() + 2), 1)
+        self.assertEqual(len(s.requests), 1)
+        self.assertIsNone(hook._line_id(json.dumps({"event_id": ["x"]})))
+
     def test_corrupt_spool_line_is_skipped(self):
         s = self.stub()
         cfg = {"endpoint": s.url, "token": "cpl_test"}
@@ -421,6 +451,13 @@ class Setup(Base):
                 mock.patch("getpass.getpass", side_effect=AssertionError("no prompt")):
             rc, _ = self.run_setup(["--endpoint", s.url, "--token", "cpl_test"])
             self.assertEqual(rc, 0)
+
+    def test_setup_200_says_endpoint_looks_wrong(self):
+        s = self.stub(status=200)
+        rc, out = self.run_setup(["--endpoint", s.url, "--token", "cpl_test"])
+        self.assertEqual(rc, 1)
+        self.assertIn("/api/ingest", out)
+        self.assertIn("looks wrong", out)
 
     def test_setup_rejects_bad_token(self):
         s = self.stub()

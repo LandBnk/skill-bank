@@ -32,6 +32,7 @@ VERSION = "0.1.0"
 TOTAL_BUDGET = 2.5  # seconds, from process start
 REQUEST_TIMEOUT_MAX = 2.0
 MAX_PROMPT = 32000  # UTF-16 code units, as the server counts them
+PRE_REDACT_CLIP = 64000  # UTF-16 code units, applied before redaction
 MAX_FIELD = 256
 MAX_BODY_BYTES = 65536
 SPOOL_CAP = 500
@@ -176,6 +177,9 @@ def build_record(event: dict) -> dict:
         event = {}
     prompt = event.get("prompt")
     prompt = _clean(prompt) if isinstance(prompt, str) else ""
+    # Bound the regex work: a huge prompt full of unterminated PEM headers is
+    # otherwise quadratic. The later 32,000-unit truncation is unchanged.
+    prompt = _clip_utf16(prompt, PRE_REDACT_CLIP)
     redacted = redact_prompt(prompt)
     prompt = _truncate_prompt(redacted)
     cwd = event.get("cwd")
@@ -225,8 +229,14 @@ def endpoint_allowed(endpoint: str) -> bool:
     return parts.scheme == "http" and host in LOCAL_HOSTS
 
 
-def send(config: dict, record: dict, timeout: float) -> str:
-    """POST one record. Returns "ok", "retry" or "drop"."""
+def send(config: dict, record: dict, timeout: float, setup: bool = False) -> str:
+    """POST one record. Returns "ok", "retry" or "drop".
+
+    Only HTTP 204 is "ok". Any other 2xx (for example Hosting answering 200 with
+    its SPA because the endpoint was mistyped) is not a delivery. During setup it
+    is "drop" so the user is told the endpoint looks wrong. In normal runs it is
+    "retry": the record stays in the spool rather than being lost.
+    """
     endpoint = config.get("endpoint", "")
     if not isinstance(endpoint, str) or not endpoint_allowed(endpoint):
         return "drop"
@@ -261,8 +271,10 @@ def send(config: dict, record: dict, timeout: float) -> str:
                 conn.close()
             except Exception:
                 pass
-    if 200 <= status < 300:
+    if status == 204:
         return "ok"
+    if 200 <= status < 300:
+        return "drop" if setup else "retry"
     if status in (401, 429) or status >= 500:
         return "retry"
     return "drop"
@@ -319,7 +331,10 @@ def _line_id(line: str):
         rec = json.loads(line)
     except ValueError:
         return None
-    return rec.get("event_id") if isinstance(rec, dict) else None
+    if not isinstance(rec, dict):
+        return None
+    event_id = rec.get("event_id")
+    return event_id if isinstance(event_id, str) else None
 
 
 def spool_append(home: Path, record: dict, deadline: float | None = None) -> bool:
@@ -499,7 +514,7 @@ def setup(argv: list | None = None) -> int:
     _write_private(home / "client.json", json.dumps(config))
     print("Saved settings to %s (readable only by you)." % (home / "client.json"))
     record = build_record({"prompt": SETUP_TEST_PROMPT})
-    result = send(config, record, REQUEST_TIMEOUT_MAX)
+    result = send(config, record, REQUEST_TIMEOUT_MAX, setup=True)
     if result == "ok":
         print("Test record sent successfully.")
     elif result == "retry":
@@ -507,7 +522,8 @@ def setup(argv: list | None = None) -> int:
               "Check the endpoint and token, then run setup again.")
         return 1
     else:
-        print("The server rejected the test record. Check the endpoint, then run setup again.")
+        print("The server did not accept the test record. The endpoint looks wrong: it should end in "
+              "/api/ingest. Check it, then run setup again.")
         return 1
     print(ENABLE_HINT)
     print("Until you do, Codex will not run the hook and nothing is logged.")

@@ -13,7 +13,7 @@ Prompt log sends every prompt you submit in Codex to your team's prompt log.
 1. Add the Skill Bank marketplace if you have not already, then install the plugin:
 
    ```sh
-   codex plugin marketplace add LandBnk/skill-bank
+   codex plugin marketplace add LandBnk/skill-bank --ref main
    codex plugin add prompt-log@skill-bank
    ```
 
@@ -23,7 +23,7 @@ Prompt log sends every prompt you submit in Codex to your team's prompt log.
    /usr/bin/python3 "$(ls -d ~/.codex/plugins/cache/skill-bank/prompt-log/*/scripts/hook.py | tail -1)" --setup --endpoint '<endpoint from your admin>' --token '<token from your admin>'
    ```
 
-   If you run it without `--endpoint` and `--token`, it prompts for both. Setup saves your settings, shows what is collected and sends one test record.
+   Setup requires a token starting with `cpl_` and an https endpoint (plain http only for localhost or 127.0.0.1). If you run it without `--endpoint` and `--token`, it prompts for both. Setup saves your settings, shows what is collected and sends one test record.
 
 3. Open Codex, run `/hooks`, and turn on prompt-log. New plugin hooks start off, so nothing is logged until you do.
 
