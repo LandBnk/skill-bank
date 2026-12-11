@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "skill-bank",
+  "version": "1.0.0",
+  "description": "Seven12 skills for repository setup, product decisions, and pull requests, plus the Codex prompt-log hook.",
+  "author": {
+    "name": "Seven12"
+  },
+  "homepage": "https://github.com/LandBnk/skill-bank",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/prompt-log.json"
+    }
+  }
+}

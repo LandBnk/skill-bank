@@ -1,6 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "scribe",
-  "version": "1.2.0",
-  "description": "Capture Seven12 product knowledge in Linear and keep feature decisions traceable."
-}

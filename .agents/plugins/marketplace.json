@@ -5,37 +5,13 @@
   },
   "plugins": [
     {
-      "name": "setup",
+      "name": "skill-bank",
       "source": {
         "source": "local",
-        "path": "./plugins/setup"
+        "path": "./plugins/skill-bank"
       },
       "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_USE"
-      },
-      "category": "Productivity"
-    },
-    {
-      "name": "scribe",
-      "source": {
-        "source": "local",
-        "path": "./plugins/scribe"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_USE"
-      },
-      "category": "Productivity"
-    },
-    {
-      "name": "create-pr",
-      "source": {
-        "source": "local",
-        "path": "./plugins/create-pr"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
+        "installation": "INSTALLED_BY_DEFAULT",
         "authentication": "ON_USE"
       },
       "category": "Productivity"
