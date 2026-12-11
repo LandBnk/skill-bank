@@ -7,12 +7,13 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | [Setup](plugins/setup/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
 | [Scribe](plugins/scribe/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
 | [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
+| [Prompt log](plugins/prompt-log/README.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A token from a Skill Bank admin |
 
 ## Install a skill
 
 For a team-managed rollout, a workspace admin can import `LandBnk/skill-bank` in **Admin → Plugins → Add → Import marketplace**, using the repository root and the `main` branch. Set installation for the intended roles and enable each skill's required apps. Members sign in to those apps with their own accounts. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
 
-To install Create PR, use the commands for your tool. You’ll need Git access to the private `LandBnk/skill-bank` repository.
+To install Create PR, use the commands for your tool. `LandBnk/skill-bank` is a public repository, so no special Git access is needed.
 
 ### Codex CLI
 
@@ -29,6 +30,8 @@ claude plugin install create-pr@skill-bank
 ```
 
 To install Scribe, use `scribe@skill-bank` in the install command for your tool.
+
+To install Prompt log (Codex only), use `prompt-log@skill-bank` and follow its [setup steps](plugins/prompt-log/README.md). Your admin gives you the endpoint and token.
 
 To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup reports in plain, short sentences and does not change the chat style for the rest of the session.
 
