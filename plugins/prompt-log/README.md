@@ -6,7 +6,7 @@ Prompt log sends every prompt you submit in Codex to your team's prompt log.
 
 **Who can read it:** team admins only, from a web page. Teammates cannot read prompts, including their own.
 
-**Secrets:** likely secrets (API keys, tokens, passwords) are redacted on your machine before anything is sent, and again on the server.
+**Secrets:** known secret formats (API keys, private keys, bearer tokens) are redacted on your machine before anything is sent, and again on the server. Other sensitive text is not detected, so do not paste passwords into prompts.
 
 ## Set up
 
