@@ -71,6 +71,15 @@ class Base(unittest.TestCase):
         self.home = Path(self.tmp.name) / "pl"
         self._old = os.environ.get("PROMPT_LOG_HOME")
         os.environ["PROMPT_LOG_HOME"] = str(self.home)
+        # Never read the real ~/.codex/auth.json or talk to a real endpoint.
+        self.codex_home = Path(self.tmp.name) / "codex"
+        env = mock.patch.dict(os.environ, {"CODEX_HOME": str(self.codex_home)})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("PROMPT_LOG_ENDPOINT", None)
+        default = mock.patch.object(hook, "DEFAULT_ENDPOINT", "")
+        default.start()
+        self.addCleanup(default.stop)
         self.stubs: list = []
 
     def tearDown(self):
@@ -356,7 +365,7 @@ class Hardening(Base):
         self.configure("http://127.0.0.1:9/api/ingest")
         seen = []
 
-        def fake_send(cfg, record, timeout):
+        def fake_send(cfg, record, timeout, **kw):
             seen.append([json.loads(ln)["event_id"] for ln in self.spool_lines()])
             return "ok"
 

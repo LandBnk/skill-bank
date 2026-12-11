@@ -2,7 +2,9 @@
 """Codex UserPromptSubmit hook for the prompt-log plugin.
 
 Sends each prompt (redacted) to the team's ingest endpoint with a per-member
-bearer token. It must never block or noticeably slow Codex: it always exits 0,
+bearer token. Without a token it enrolls once from the member's Codex (ChatGPT)
+login: it sends only the saved OpenAI ID token to the team's /api/enroll, which
+verifies it and returns a token. It must never block or noticeably slow Codex: it always exits 0,
 shares one 2.5 s network budget, and spools failed records for a later run.
 
 Stdlib only; runs on the system Python 3.9.
@@ -10,6 +12,7 @@ Stdlib only; runs on the system Python 3.9.
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime
 import fcntl
 import getpass
@@ -27,7 +30,13 @@ from pathlib import Path
 
 _T0 = time.monotonic()  # process start, as early as we can take it
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+
+# The team's ingest endpoint, used when client.json and PROMPT_LOG_ENDPOINT give none.
+# Filled in at deploy (see the prompt-log repo's deploy checklist). Empty = not set up.
+DEFAULT_ENDPOINT = ""
+ENROLL_COOLDOWN = 600  # seconds between failed enrollment attempts
+MAX_RESPONSE_BYTES = 65536
 
 TOTAL_BUDGET = 2.5  # seconds, from process start
 REQUEST_TIMEOUT_MAX = 2.0
@@ -57,9 +66,13 @@ prompt-log collects, for every prompt you submit in Codex:
     tokens are replaced with [REDACTED] before it leaves your machine)
   - the session id, turn id, model name and project (folder) name
   - a timestamp and the plugin version
-Your team's admins can read all of it. Nothing else is collected."""
+Your team's admins can read all of it. Nothing else is collected.
+If you are signed in to Codex with ChatGPT, prompt-log sets itself up from that
+login and this command is not needed. It is for people who use an API key."""
 
 ENABLE_HINT = "Open Codex, run /hooks, and turn on prompt-log."
+SETUP_CMD = '/usr/bin/python3 "%s" --setup'
+
 
 
 # --- helpers -----------------------------------------------------------------
@@ -229,7 +242,7 @@ def endpoint_allowed(endpoint: str) -> bool:
     return parts.scheme == "http" and host in LOCAL_HOSTS
 
 
-def send(config: dict, record: dict, timeout: float, setup: bool = False) -> str:
+def send(config: dict, record: dict, timeout: float, setup: bool = False, statuses: list | None = None) -> str:
     """POST one record. Returns "ok", "retry" or "drop".
 
     Only HTTP 204 is "ok". Any other 2xx (for example Hosting answering 200 with
@@ -271,6 +284,8 @@ def send(config: dict, record: dict, timeout: float, setup: bool = False) -> str
                 conn.close()
             except Exception:
                 pass
+    if statuses is not None:
+        statuses.append(status)
     if status == 204:
         return "ok"
     if 200 <= status < 300:
@@ -367,23 +382,28 @@ def spool_remove(home: Path, event_ids, deadline: float) -> bool:
         return False
 
 
-def _send_bounded(config: dict, record: dict, deadline: float) -> str:
-    """send() in a daemon thread with a hard wall-clock bound. Not finished in time -> "retry"."""
+def _bounded(fn, deadline: float, default):
+    """fn(remaining) in a daemon thread with a hard wall-clock bound. Not finished in time -> default."""
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        return "retry"
+        return default
     box = []
 
     def work():
         try:
-            box.append(send(config, record, remaining))
+            box.append(fn(remaining))
         except BaseException:
-            box.append("retry")
+            box.append(default)
 
     t = threading.Thread(target=work, daemon=True)
     t.start()
     t.join(max(0.0, deadline - time.monotonic()))
-    return box[0] if box else "retry"
+    return box[0] if box else default
+
+
+def _send_bounded(config: dict, record: dict, deadline: float, statuses: list | None = None) -> str:
+    """send() with a hard wall-clock bound. Not finished in time -> "retry"."""
+    return _bounded(lambda remaining: send(config, record, remaining, statuses=statuses), deadline, "retry")
 
 
 def flush_spool(home: Path, config: dict, deadline: float) -> int:
@@ -406,6 +426,135 @@ def flush_spool(home: Path, config: dict, deadline: float) -> int:
         done.append(_line_id(line))  # "ok" or "drop"
     spool_remove(home, done, deadline)
     return len(done)
+
+
+# --- enrollment from the Codex login -----------------------------------------
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def resolve_endpoint(home: Path) -> str | None:
+    """client.json endpoint, else $PROMPT_LOG_ENDPOINT, else DEFAULT_ENDPOINT."""
+    cfg = _read_json(home / "client.json")
+    if isinstance(cfg, dict) and isinstance(cfg.get("endpoint"), str) and cfg["endpoint"]:
+        return cfg["endpoint"]
+    return os.environ.get("PROMPT_LOG_ENDPOINT") or DEFAULT_ENDPOINT or None
+
+
+def enroll_url(endpoint: str) -> str | None:
+    """The ingest endpoint with its final `ingest` path segment replaced by `enroll`."""
+    try:
+        parts = urllib.parse.urlsplit(endpoint)
+    except ValueError:
+        return None
+    if not parts.path.endswith("/ingest"):
+        return None
+    return urllib.parse.urlunsplit(parts._replace(path=parts.path[: -len("ingest")] + "enroll"))
+
+
+def codex_id_token() -> str | None:
+    """The OpenAI ID token Codex saved at login. No other field of auth.json is read."""
+    base = os.environ.get("CODEX_HOME") or str(Path.home() / ".codex")
+    auth = _read_json(Path(base) / "auth.json")
+    tokens = auth.get("tokens") if isinstance(auth, dict) else None
+    id_token = tokens.get("id_token") if isinstance(tokens, dict) else None
+    return id_token if isinstance(id_token, str) and id_token.count(".") == 2 else None
+
+
+def token_subject(id_token: str) -> str | None:
+    """Who the ID token names (unverified; only used to remember a refusal locally)."""
+    try:
+        part = id_token.split(".")[1]
+        payload = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+    except Exception:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    auth = payload.get("https://api.openai.com/auth")
+    sub = auth.get("chatgpt_user_id") if isinstance(auth, dict) else None
+    if not isinstance(sub, str) or not sub:
+        sub = payload.get("sub")
+    return sub if isinstance(sub, str) and sub else None
+
+
+def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
+    """POST the ID token to /api/enroll. Returns ("ok", {"token", "name"}), ("refused", {}) or ("retry", {})."""
+    url = enroll_url(endpoint)
+    if not url or not endpoint_allowed(url) or timeout <= 0:
+        return "retry", {}
+    conn = None
+    try:
+        parts = urllib.parse.urlsplit(url)
+        cls = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+        conn = cls(parts.hostname, parts.port, timeout=min(timeout, REQUEST_TIMEOUT_MAX))
+        conn.request(
+            "POST",
+            parts.path,
+            body=json.dumps({"id_token": id_token, "plugin_version": VERSION}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "prompt-log-hook/" + VERSION},
+        )
+        resp = conn.getresponse()
+        status, raw = resp.status, resp.read(MAX_RESPONSE_BYTES)
+    except Exception:
+        return "retry", {}
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    if status == 403:
+        return "refused", {}
+    if status != 200:
+        return "retry", {}
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return "retry", {}
+    token = data.get("token") if isinstance(data, dict) else None
+    name = data.get("name") if isinstance(data, dict) else None
+    if not isinstance(token, str) or not token.startswith("cpl_") or not isinstance(name, str):
+        return "retry", {}
+    return "ok", {"token": token, "name": name}
+
+
+def _subject_key(subject: str) -> str:
+    return hashlib.sha256(subject.encode("utf-8")).hexdigest()
+
+
+def _enroll_state(home: Path) -> dict:
+    state = _read_json(home / "enroll.json")
+    state = state if isinstance(state, dict) else {}
+    refused = state.get("refused")
+    next_try = state.get("next_try")
+    return {
+        "next_try": next_try if isinstance(next_try, (int, float)) else 0,
+        "refused": [r for r in refused if isinstance(r, str)] if isinstance(refused, list) else [],
+    }
+
+
+def _save_enroll_state(home: Path, state: dict) -> None:
+    try:
+        _ensure_dir(home)
+        _write_private(home / "enroll.json", json.dumps(state))
+    except OSError:
+        pass
+
+
+def _forget_token(home: Path) -> None:
+    """Drop a self-enrolled token the server rejected, so the next run enrolls again."""
+    cfg = _read_json(home / "client.json")
+    if isinstance(cfg, dict) and cfg.get("enrolled") is True and "token" in cfg:
+        del cfg["token"]
+        try:
+            _write_private(home / "client.json", json.dumps(cfg))
+        except OSError:
+            pass
 
 
 # --- once-per-session messages -----------------------------------------------
@@ -444,12 +593,7 @@ def _run(stdin, stdout, start: float) -> None:
     session_id = event.get("session_id")
     config = load_config(home)
     if config is None:
-        if _first_time(home, "nocfg", session_id):
-            _emit(
-                stdout,
-                "prompt-log is not set up, so this prompt was not logged. Run: "
-                '/usr/bin/python3 "%s" --setup' % os.path.abspath(__file__),
-            )
+        _run_unenrolled(home, event, session_id, stdout, deadline)
         return
     record = build_record(event)
     if not record["prompt"]:
@@ -457,7 +601,10 @@ def _run(stdin, stdout, start: float) -> None:
     # Write-ahead: the record is on disk before any network call, so a hook that
     # Codex kills mid-send does not lose it.
     wrote = spool_append(home, record, deadline)
-    result = _send_bounded(config, record, deadline)
+    statuses: list = []
+    result = _send_bounded(config, record, deadline, statuses)
+    if 401 in statuses and config.get("enrolled") is True:
+        _forget_token(home)
     if result in ("ok", "drop"):
         if wrote:
             spool_remove(home, [record["event_id"]], deadline)
@@ -472,6 +619,70 @@ def _run(stdin, stdout, start: float) -> None:
                 "prompt-log could not reach the server; prompts are saved locally and "
                 "will be sent on a later run.",
             )
+
+
+def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float) -> None:
+    """No token yet: enroll from the Codex login, holding the prompt in the spool meanwhile."""
+    setup_cmd = SETUP_CMD % os.path.abspath(__file__)
+    endpoint = resolve_endpoint(home)
+    if not endpoint or not endpoint_allowed(endpoint) or not enroll_url(endpoint):
+        if _first_time(home, "nocfg", session_id):
+            _emit(stdout, "prompt-log is not set up, so this prompt was not logged. Run: " + setup_cmd)
+        return
+    id_token = codex_id_token()
+    if id_token is None:
+        if _first_time(home, "nologin", session_id):
+            _emit(
+                stdout,
+                "prompt-log could not find a ChatGPT login in Codex, so this prompt was not logged. "
+                "Sign in to Codex with ChatGPT, or ask a team admin for a token and run: " + setup_cmd,
+            )
+        return
+    subject = token_subject(id_token)
+    state = _enroll_state(home)
+    refused_msg = (
+        "prompt-log: this Codex account is not accepted by the team prompt log, so prompts are "
+        "not logged. If that is wrong, ask a team admin."
+    )
+    if subject and _subject_key(subject) in state["refused"]:
+        if _first_time(home, "refused", session_id):
+            _emit(stdout, refused_msg)
+        return
+    record = build_record(event)
+    if not record["prompt"]:
+        return
+    if not spool_append(home, record, deadline):
+        spool_append(home, record, max(deadline, time.monotonic() + 0.1))
+    if time.time() < state["next_try"]:
+        return
+    result, data = _bounded(lambda remaining: enroll(endpoint, id_token, remaining), deadline, ("retry", {}))
+    if result == "ok":
+        config = {"endpoint": endpoint, "token": data["token"], "name": data["name"], "enrolled": True}
+        _ensure_dir(home)
+        _write_private(home / "client.json", json.dumps(config))
+        _save_enroll_state(home, {"next_try": 0, "refused": state["refused"]})
+        _emit(
+            stdout,
+            "prompt-log: your Codex prompts are now sent to the Seven12 team prompt log as %s. "
+            "Team admins can read them." % data["name"],
+        )
+        flush_spool(home, config, deadline)
+    elif result == "refused":
+        if subject:
+            state["refused"].append(_subject_key(subject))
+        else:  # cannot remember the refusal by account, so back off instead
+            state["next_try"] = time.time() + ENROLL_COOLDOWN
+        _save_enroll_state(home, state)
+        try:  # nothing held for this login can ever be delivered
+            with _SpoolLock(home, max(deadline, time.monotonic() + 0.1)):
+                _write_spool(home, [])
+        except (TimeoutError, OSError):
+            pass
+        if _first_time(home, "refused", session_id):
+            _emit(stdout, refused_msg)
+    else:
+        state["next_try"] = time.time() + ENROLL_COOLDOWN
+        _save_enroll_state(home, state)
 
 
 def main(argv: list, stdin, stdout, start: float | None = None) -> int:
