@@ -54,4 +54,4 @@ Open Codex `/hooks` and disable the Skill Bank prompt-log hook to stop collectio
 ## For maintainers
 
 - The hook runs on `UserPromptSubmit`. The [plugin manifest](plugin.json) registers [its configuration](hooks/prompt-log.json) through `extensions.com.openai.hooks`.
-- The only server value in this repository is `DEFAULT_ENDPOINT` in `scripts/hook.py`, the public ingest URL, filled in at deploy. Never put a project ID or token here. Enrollment (`/api/enroll`) accepts only verified Codex logins on the team's domain, so the endpoint being public is safe.
+- The only server value in this repository is `DEFAULT_ENDPOINT` in `scripts/hook.py`, the public ingest URL (`https://seven12-prompt-log.web.app/api/ingest`). Never put a project ID or token here. Enrollment (`/api/enroll`) accepts only verified Codex logins on the team's domain, so the endpoint being public is safe.

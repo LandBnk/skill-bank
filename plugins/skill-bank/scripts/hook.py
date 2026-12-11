@@ -34,7 +34,7 @@ VERSION = "0.2.0"
 
 # The team's ingest endpoint, used when client.json and PROMPT_LOG_ENDPOINT give none.
 # Filled in at deploy (see the prompt-log repo's deploy checklist). Empty = not set up.
-DEFAULT_ENDPOINT = ""
+DEFAULT_ENDPOINT = "https://seven12-prompt-log.web.app/api/ingest"
 ENROLL_COOLDOWN = 600  # seconds after the server answered an enrollment with an error
 ENROLL_RETRY_SOON = 60  # seconds after a timeout or network error (e.g. a cold start)
 REFUSED_KEEP = 20  # refused login tokens remembered
