@@ -39,6 +39,7 @@ There is no ChatGPT login to register you from, so ask a team admin for a token 
 
 - **Codex says it could not find a ChatGPT login:** sign in to Codex with ChatGPT, or use the API-key setup above.
 - **Codex says your account is not accepted:** only accounts on the team's work domain can register. Ask a team admin.
+- **Codex says it could not register this computer:** your saved Codex login is too old, or an admin removed this device. Run `codex logout`, then `codex login`. Your prompts are kept locally and sent once it registers.
 - **Registration waits:** Codex renews its saved login every few days. If the saved one is too old, your prompts are kept in the local spool and sent once registration succeeds (the plugin retries every 10 minutes).
 - **Nothing is logged, or Codex says prompt-log is not set up:** run the setup command again.
 - **Settings:** they live in `~/.codex/prompt-log/`. Setup writes them readable only by you.

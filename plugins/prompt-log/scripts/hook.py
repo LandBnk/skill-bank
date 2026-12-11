@@ -243,7 +243,7 @@ def _count(value) -> int | None:
 
 def _device_name() -> str:
     try:
-        return _clean(socket.gethostname())[:64]
+        return _clean(socket.gethostname()).split(".")[0][:64]
     except Exception:
         return ""
 
@@ -295,6 +295,7 @@ def send(config: dict, record: dict, timeout: float, setup: bool = False, meta: 
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + str(config.get("token", "")),
                 "User-Agent": "prompt-log-hook/" + VERSION,
+                "X-Prompt-Log-Device": _device_name(),
             },
         )
         resp = conn.getresponse()
@@ -496,8 +497,9 @@ def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
     """POST the ID token to /api/enroll.
 
     Returns ("ok", {"token", "name"}); ("refused", {}) when the server says this login is not
-    accepted (403 with error not_allowed or revoked); ("unreachable", {}) on a timeout or network
-    error; ("retry", {}) for any other answer.
+    accepted (403 with error not_allowed or revoked); ("stale", {}) when the login is too old or
+    predates an admin removing a device (401 with error stale); ("unreachable", {}) on a timeout
+    or network error; ("retry", {}) for any other answer.
     """
     url = enroll_url(endpoint)
     if not url or not endpoint_allowed(url):
@@ -529,9 +531,11 @@ def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
         data = json.loads(raw)
     except ValueError:
         data = None
+    error = data.get("error") if isinstance(data, dict) else None
     if status == 403:
-        error = data.get("error") if isinstance(data, dict) else None
         return ("refused", {}) if error in ("not_allowed", "revoked") else ("retry", {})
+    if status == 401 and error == "stale":
+        return "stale", {}
     if status != 200 or data is None:
         return "retry", {}
     token = data.get("token") if isinstance(data, dict) else None
@@ -639,9 +643,10 @@ def _run(stdin, stdout, start: float) -> None:
     wrote = spool_append(home, record, deadline)
     meta: dict = {}
     result = _send_bounded(config, record, deadline, meta)
+    meta = dict(meta)  # a send that outlived the deadline must not change what this run reports
     if meta.get("status") == 401 and config.get("enrolled") is True:
         _forget_token(home)
-    if _note_enrollments(home, config, meta.get("enrollments")):
+    if result == "ok" and _note_enrollments(home, config, meta.get("enrollments")):
         _emit(
             stdout,
             "prompt-log: a new device was registered under your name (%d in total). "
@@ -697,6 +702,8 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
         spool_append(home, record, max(deadline, time.monotonic() + 0.1))
     if time.time() < state["next_try"]:
         return
+    previous = _read_json(home / "client.json")
+    seen = previous.get("enrollments") if isinstance(previous, dict) else None
     result, data = _bounded(lambda remaining: enroll(endpoint, id_token, remaining), deadline, ("unreachable", {}))
     if result == "ok":
         config = {"endpoint": endpoint, "token": data["token"], "name": data["name"], "enrolled": True}
@@ -705,11 +712,17 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
         _ensure_dir(home)
         _write_private(home / "client.json", json.dumps(config))
         _save_enroll_state(home, {"next_try": 0, "refused": state["refused"]})
-        _emit(
-            stdout,
-            "prompt-log: your Codex prompts are now sent to the Seven12 team prompt log as %s. "
-            "Team admins can read them." % data["name"],
+        message = (
+            "prompt-log: your Codex prompts are now sent to the Seven12 team prompt log as %s, "
+            "with this computer's name. Team admins can read them." % data["name"]
         )
+        count = data.get("enrollments")
+        if isinstance(seen, int) and not isinstance(seen, bool) and isinstance(count, int) and count > seen + 1:
+            message += (
+                " Note: a new device was also registered under your name (%d in total). "
+                "If that wasn't you, tell a team admin." % count
+            )
+        _emit(stdout, message)
         flush_spool(home, config, deadline)
     elif result == "refused":
         state["refused"] = (state["refused"] + [login])[-REFUSED_KEEP:]
@@ -725,6 +738,13 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
         wait = ENROLL_RETRY_SOON if result == "unreachable" else ENROLL_COOLDOWN
         state["next_try"] = time.time() + wait
         _save_enroll_state(home, state)
+        if result == "stale" and _first_time(home, "stale", session_id):
+            _emit(
+                stdout,
+                "prompt-log could not register this computer: your Codex login is too old, or a team "
+                "admin removed this device. Sign out of Codex and sign in again (codex logout, then "
+                "codex login). Your prompts are saved locally until then.",
+            )
 
 
 def main(argv: list, stdin, stdout, start: float | None = None) -> int:

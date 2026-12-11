@@ -116,6 +116,7 @@ class Enroll(Base):
         msg = json.loads(out)["systemMessage"]
         self.assertIn("Asha Rao", msg)
         self.assertIn("admins", msg)
+        self.assertIn("computer's name", msg)
         for r in s.requests:
             blob = r["raw"].decode() + json.dumps(r["headers"])
             self.assertNotIn("ACCESS-SECRET", blob)
@@ -288,6 +289,50 @@ class Enroll(Base):
         rc, out = self.run_main({"session_id": "s1", "prompt": "again"})
         self.assertEqual(out, "")
         self.assertEqual(self.config()["enrollments"], 3)
+
+    def test_device_name_cut_at_first_dot_and_sent_on_ingest(self):
+        s = self.server()
+        self.login()
+        with mock.patch("socket.gethostname", return_value="mac-mini-1.local"):
+            self.run_main({"session_id": "s1", "prompt": "hello"})
+        self.assertEqual(json.loads(s.requests[0]["raw"])["device"], "mac-mini-1")
+        self.assertEqual(s.requests[1]["headers"]["X-Prompt-Log-Device"], "mac-mini-1")
+
+    def test_removed_device_is_told_how_to_fix_it(self):
+        s = self.server(enroll=(401, {"error": "stale"}))
+        self.login()
+        rc, out = self.run_main({"session_id": "s1", "prompt": "hello"})
+        msg = json.loads(out)["systemMessage"]
+        self.assertIn("codex logout", msg)
+        self.assertIn("codex login", msg)
+        self.assertEqual(len(self.spool_lines()), 1)
+        state = self.enroll_state()
+        state["next_try"] = 0
+        (self.home / "enroll.json").write_text(json.dumps(state))
+        rc, out = self.run_main({"session_id": "s1", "prompt": "again"})
+        self.assertEqual(out, "")
+
+    def test_other_401_is_silent(self):
+        self.server(enroll=(401, {"error": "invalid"}))
+        self.login()
+        rc, out = self.run_main({"session_id": "s1", "prompt": "hello"})
+        self.assertEqual(out, "")
+
+    def test_reenroll_still_announces_a_device_added_in_between(self):
+        s = self.server(enroll=(200, {"token": "cpl_issued", "name": "Asha Rao", "enrollments": 4}))
+        self.login()
+        self.home.mkdir(parents=True, exist_ok=True)
+        (self.home / "client.json").write_text(json.dumps(
+            {"endpoint": s.url, "name": "Asha Rao", "enrolled": True, "enrollments": 2}))
+        rc, out = self.run_main({"session_id": "s1", "prompt": "hello"})
+        msg = json.loads(out)["systemMessage"]
+        self.assertIn("new device", msg)
+        self.assertIn("4", msg)
+        s.enroll = (200, {"token": "cpl_issued", "name": "Asha Rao", "enrollments": 3})
+        (self.home / "client.json").write_text(json.dumps(
+            {"endpoint": s.url, "name": "Asha Rao", "enrolled": True, "enrollments": 2}))
+        rc, out = self.run_main({"session_id": "s2", "prompt": "hello"})
+        self.assertNotIn("new device", json.loads(out)["systemMessage"])
 
     def test_enroll_url(self):
         self.assertEqual(hook.enroll_url("https://h.web.app/api/ingest"), "https://h.web.app/api/enroll")
