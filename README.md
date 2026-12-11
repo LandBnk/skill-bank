@@ -7,7 +7,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | [Setup](plugins/setup/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
 | [Scribe](plugins/scribe/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
 | [Create PR](plugins/create-pr/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
-| [Prompt log](plugins/prompt-log/README.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A token from a Skill Bank admin |
+| [Prompt log](plugins/prompt-log/README.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
 
 ## Install a skill
 
@@ -31,7 +31,7 @@ claude plugin install create-pr@skill-bank
 
 To install Scribe, use `scribe@skill-bank` in the install command for your tool.
 
-To install Prompt log (Codex only), use `prompt-log@skill-bank` and follow its [setup steps](plugins/prompt-log/README.md). Your admin gives you the endpoint and token.
+To install Prompt log (Codex only), use `prompt-log@skill-bank`, then turn it on in Codex `/hooks` (see its [setup steps](plugins/prompt-log/README.md)). If you sign in to Codex with ChatGPT, it registers you automatically.
 
 To install Setup, use `setup@skill-bank`. After cloning a repository, open the new checkout and run `$setup` in Codex or `/setup:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default. Setup reports in plain, short sentences and does not change the chat style for the rest of the session.
 
