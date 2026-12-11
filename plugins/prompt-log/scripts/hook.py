@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import fcntl
 import getpass
 import hashlib
 import http.client
@@ -18,10 +19,13 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.parse
 import uuid
 from pathlib import Path
+
+_T0 = time.monotonic()  # process start, as early as we can take it
 
 VERSION = "0.1.0"
 
@@ -29,6 +33,7 @@ TOTAL_BUDGET = 2.5  # seconds, from process start
 REQUEST_TIMEOUT_MAX = 2.0
 MAX_PROMPT = 32000  # UTF-16 code units, as the server counts them
 MAX_FIELD = 256
+MAX_BODY_BYTES = 65536
 SPOOL_CAP = 500
 FLUSH_MAX = 20
 TRUNCATION_SUFFIX = "…[truncated]"
@@ -42,7 +47,7 @@ SECRET_PATTERNS = (
         r"github_pat_[A-Za-z0-9_]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b", re.ASCII
     ),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
-    re.compile(r"(?i)\bbearer +[A-Za-z0-9._~+/=-]{12,}"),
+    re.compile(r"(?i)\bbearer +[A-Za-z0-9._~+/=-]{12,}", re.ASCII),
 )
 
 COLLECTION_NOTICE = """\
@@ -78,10 +83,19 @@ def _clip_utf16(s: str, limit: int) -> str:
     return raw[: limit * 2].decode("utf-16-le", errors="ignore")
 
 
+def _clean(s: str) -> str:
+    """Replace lone surrogates (invalid in UTF-8) so encoding can never raise."""
+    return s.encode("utf-8", "replace").decode("utf-8")
+
+
 def _opt_str(value) -> str | None:
     if not isinstance(value, str) or not value:
         return None
-    return _clip_utf16(value, MAX_FIELD)
+    return _clip_utf16(_clean(value), MAX_FIELD)
+
+
+def _encode_body(record: dict) -> bytes:
+    return json.dumps(record, ensure_ascii=False).encode("utf-8")
 
 
 def _ensure_dir(home: Path) -> None:
@@ -142,14 +156,30 @@ def _truncate_prompt(prompt: str) -> str:
     return _clip_utf16(prompt, budget) + TRUNCATION_SUFFIX
 
 
+def _fit_body(record: dict, redacted: str) -> None:
+    """Trim record["prompt"] so the encoded JSON body is <= MAX_BODY_BYTES (the server's limit)."""
+    if len(_encode_body(record)) <= MAX_BODY_BYTES:
+        return
+    lo, hi = 0, MAX_PROMPT - _u16len(TRUNCATION_SUFFIX)
+    while lo < hi:  # largest prefix length that fits
+        mid = (lo + hi + 1) // 2
+        record["prompt"] = _clip_utf16(redacted, mid) + TRUNCATION_SUFFIX
+        if len(_encode_body(record)) <= MAX_BODY_BYTES:
+            lo = mid
+        else:
+            hi = mid - 1
+    record["prompt"] = _clip_utf16(redacted, lo) + TRUNCATION_SUFFIX
+
+
 def build_record(event: dict) -> dict:
     if not isinstance(event, dict):
         event = {}
     prompt = event.get("prompt")
-    prompt = prompt if isinstance(prompt, str) else ""
-    prompt = _truncate_prompt(redact_prompt(prompt))
+    prompt = _clean(prompt) if isinstance(prompt, str) else ""
+    redacted = redact_prompt(prompt)
+    prompt = _truncate_prompt(redacted)
     cwd = event.get("cwd")
-    return {
+    record = {
         "event_id": str(uuid.uuid4()),
         "session_id": _opt_str(event.get("session_id")),
         "turn_id": _opt_str(event.get("turn_id")),
@@ -160,6 +190,9 @@ def build_record(event: dict) -> dict:
         "source": detect_source(event),
         "plugin_version": VERSION,
     }
+    if prompt:
+        _fit_body(record, redacted)
+    return record
 
 
 # --- config and network ------------------------------------------------------
@@ -208,7 +241,7 @@ def send(config: dict, record: dict, timeout: float) -> str:
         path = parts.path or "/"
         if parts.query:
             path += "?" + parts.query
-        body = json.dumps(record, ensure_ascii=False).encode("utf-8")
+        body = _encode_body(record)
         conn.request(
             "POST",
             path,
@@ -250,35 +283,114 @@ def _write_spool(home: Path, lines: list) -> None:
     _write_private(home / "spool.jsonl", "".join(ln + "\n" for ln in lines))
 
 
-def spool_append(home: Path, record: dict) -> None:
-    _ensure_dir(home)
-    lines = _read_spool(home)
-    lines.append(json.dumps(record, ensure_ascii=False))
-    _write_spool(home, lines[-SPOOL_CAP:])
+class _SpoolLock:
+    """flock on spool.lock, acquired non-blocking until `deadline` (monotonic)."""
+
+    def __init__(self, home: Path, deadline: float) -> None:
+        self.home = home
+        self.deadline = deadline
+        self.fd = None
+
+    def __enter__(self):
+        _ensure_dir(self.home)
+        fd = os.open(str(self.home / "spool.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.fd = fd
+                return self
+            except OSError:
+                if time.monotonic() >= self.deadline:
+                    os.close(fd)
+                    raise TimeoutError("spool lock busy")
+                time.sleep(0.005)
+
+    def __exit__(self, *exc):
+        if self.fd is not None:
+            try:
+                fcntl.flock(self.fd, fcntl.LOCK_UN)
+            finally:
+                os.close(self.fd)
+                self.fd = None
+
+
+def _line_id(line: str):
+    try:
+        rec = json.loads(line)
+    except ValueError:
+        return None
+    return rec.get("event_id") if isinstance(rec, dict) else None
+
+
+def spool_append(home: Path, record: dict, deadline: float | None = None) -> bool:
+    """Append a record (cap 500, oldest dropped). Returns False if the lock was not obtained in time."""
+    if deadline is None:
+        deadline = time.monotonic() + 2.0
+    try:
+        with _SpoolLock(home, deadline):
+            lines = _read_spool(home)
+            lines.append(json.dumps(record, ensure_ascii=False))
+            _write_spool(home, lines[-SPOOL_CAP:])
+        return True
+    except (TimeoutError, OSError):
+        return False
+
+
+def spool_remove(home: Path, event_ids, deadline: float) -> bool:
+    """Remove the records with these event_ids. Returns False if the lock was not obtained in time."""
+    ids = set(event_ids)
+    if not ids:
+        return True
+    try:
+        with _SpoolLock(home, deadline):
+            lines = _read_spool(home)
+            keep = [ln for ln in lines if _line_id(ln) not in ids]
+            if len(keep) != len(lines):
+                _write_spool(home, keep)
+        return True
+    except (TimeoutError, OSError):
+        return False
+
+
+def _send_bounded(config: dict, record: dict, deadline: float) -> str:
+    """send() in a daemon thread with a hard wall-clock bound. Not finished in time -> "retry"."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return "retry"
+    box = []
+
+    def work():
+        try:
+            box.append(send(config, record, remaining))
+        except BaseException:
+            box.append("retry")
+
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    t.join(max(0.0, deadline - time.monotonic()))
+    return box[0] if box else "retry"
 
 
 def flush_spool(home: Path, config: dict, deadline: float) -> int:
     """Send up to FLUSH_MAX spooled records before `deadline` (monotonic). Returns the count removed."""
-    lines = _read_spool(home)
-    if not lines:
+    try:
+        with _SpoolLock(home, deadline):
+            lines = _read_spool(home)
+            valid = [ln for ln in lines if _line_id(ln) is not None]
+            if len(valid) != len(lines):  # discard corrupt lines
+                _write_spool(home, valid)
+    except (TimeoutError, OSError):
         return 0
-    done = 0
-    for line in lines[:FLUSH_MAX]:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0.05:
+    done = []
+    for line in valid[:FLUSH_MAX]:
+        if deadline - time.monotonic() <= 0.05:
             break
-        try:
-            record = json.loads(line)
-        except ValueError:
-            done += 1  # corrupt line: discard
-            continue
-        result = send(config, record, remaining)
+        result = _send_bounded(config, json.loads(line), deadline)
         if result == "retry":
             break
-        done += 1  # "ok" or "drop"
-    if done:
-        _write_spool(home, lines[done:])
-    return done
+        done.append(_line_id(line))  # "ok" or "drop"
+    spool_remove(home, done, deadline)
+    return len(done)
 
 
 # --- once-per-session messages -----------------------------------------------
@@ -327,11 +439,18 @@ def _run(stdin, stdout, start: float) -> None:
     record = build_record(event)
     if not record["prompt"]:
         return
-    result = send(config, record, min(REQUEST_TIMEOUT_MAX, deadline - time.monotonic()))
+    # Write-ahead: the record is on disk before any network call, so a hook that
+    # Codex kills mid-send does not lose it.
+    wrote = spool_append(home, record, deadline)
+    result = _send_bounded(config, record, deadline)
+    if result in ("ok", "drop"):
+        if wrote:
+            spool_remove(home, [record["event_id"]], deadline)
+    elif not wrote:
+        spool_append(home, record, max(deadline, time.monotonic() + 0.1))
     if result == "ok":
         flush_spool(home, config, deadline)
     elif result == "retry":
-        spool_append(home, record)
         if _first_time(home, "fail", session_id):
             _emit(
                 stdout,
@@ -340,8 +459,9 @@ def _run(stdin, stdout, start: float) -> None:
             )
 
 
-def main(argv: list, stdin, stdout) -> int:
-    start = time.monotonic()
+def main(argv: list, stdin, stdout, start: float | None = None) -> int:
+    if start is None:
+        start = time.monotonic()
     try:
         if "--setup" in argv:
             return setup([a for a in argv if a != "--setup"])
@@ -395,4 +515,4 @@ def setup(argv: list | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:], sys.stdin, sys.stdout))
+    sys.exit(main(sys.argv[1:], sys.stdin, sys.stdout, _T0))

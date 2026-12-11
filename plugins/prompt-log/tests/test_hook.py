@@ -7,9 +7,12 @@ import json
 import os
 import sys
 import tempfile
+import socket
+import subprocess
 import threading
 import time
 import unittest
+from unittest import mock
 import uuid
 from pathlib import Path
 
@@ -40,8 +43,9 @@ class Stub:
                 )
                 if stub.delay:
                     time.sleep(stub.delay)
+                status = stub.status(body) if callable(stub.status) else stub.status
                 try:
-                    self.send_response(stub.status)
+                    self.send_response(status)
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                 except OSError:
@@ -271,6 +275,115 @@ class Hook(Base):
         self.assertEqual(hook.send(cfg, self.rec(1), 1.0), "retry")
 
 
+class Hardening(Base):
+    def test_bearer_redaction_is_ascii_boundary(self):
+        self.assertEqual(hook.redact_prompt("日本Bearer abcdefghijklmnop"), "日本[REDACTED]")
+
+    def test_cjk_body_within_server_limit(self):
+        for text in ("日" * 32000, "\U0001F600" * 32000, "\x01" * 32000):
+            rec = hook.build_record({"session_id": "s", "prompt": text})
+            body = json.dumps(rec, ensure_ascii=False).encode("utf-8")
+            self.assertLessEqual(len(body), 65536)
+            self.assertTrue(rec["prompt"].endswith("…[truncated]"))
+            self.assertLessEqual(u16(rec["prompt"]), 32000)
+            rec["prompt"].encode("utf-8")
+
+    def test_concurrent_appends_keep_every_record(self):
+        code = (
+            "import sys, uuid; sys.path.insert(0, %r); import hook; from pathlib import Path\n"
+            "h = Path(sys.argv[1])\n"
+            "for i in range(60): hook.spool_append(h, {'event_id': str(uuid.uuid4()), 'prompt': 'p'})\n"
+        ) % str(Path(hook.__file__).parent)
+        procs = [subprocess.Popen([sys.executable, "-c", code, str(self.home)]) for _ in range(3)]
+        for p in procs:
+            self.assertEqual(p.wait(timeout=60), 0)
+        self.assertEqual(len(self.spool_lines()), 180)
+
+    def test_hard_wall_clock_with_slow_drip_server(self):
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(5)
+        self.addCleanup(srv.close)
+
+        def drip():
+            while True:
+                try:
+                    c, _ = srv.accept()
+                except OSError:
+                    return
+
+                def one(c=c):
+                    try:
+                        c.recv(65536)
+                        c.sendall(b"HTTP/1.1 200 OK\r\n")
+                        for _ in range(10):
+                            time.sleep(1.5)
+                            c.sendall(b"X-Drip: 1\r\n")
+                    except OSError:
+                        pass
+
+                threading.Thread(target=one, daemon=True).start()
+
+        threading.Thread(target=drip, daemon=True).start()
+        self.configure("http://127.0.0.1:%d/api/ingest" % srv.getsockname()[1])
+        t0 = time.monotonic()
+        rc, _ = self.run_main({"session_id": "s", "prompt": "hello"})
+        self.assertEqual(rc, 0)
+        self.assertLess(time.monotonic() - t0, 2.9)
+        self.assertEqual(len(self.spool_lines()), 1)
+
+    def test_record_is_on_disk_before_send_and_removed_after_ok(self):
+        self.configure("http://127.0.0.1:9/api/ingest")
+        seen = []
+
+        def fake_send(cfg, record, timeout):
+            seen.append([json.loads(ln)["event_id"] for ln in self.spool_lines()])
+            return "ok"
+
+        with mock.patch.object(hook, "send", side_effect=fake_send):
+            self.run_main({"session_id": "s", "prompt": "hello"})
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(len(seen[0]), 1)
+        self.assertEqual(self.spool_lines(), [])
+
+    def test_flush_drops_middle_record_keeps_later_ones(self):
+        def status(body):
+            return 400 if json.loads(body)["prompt"] == "p1" else 204
+
+        s = self.stub(status=status)
+        cfg = {"endpoint": s.url, "token": "cpl_test"}
+        recs = [self.rec(i) for i in range(3)]
+        for r in recs:
+            hook.spool_append(self.home, r)
+        self.assertEqual(hook.flush_spool(self.home, cfg, time.monotonic() + 2), 3)
+        self.assertEqual(self.spool_lines(), [])
+
+    def test_flush_stops_on_retry_and_keeps_rest(self):
+        def status(body):
+            return 503 if json.loads(body)["prompt"] == "p1" else 204
+
+        s = self.stub(status=status)
+        cfg = {"endpoint": s.url, "token": "cpl_test"}
+        recs = [self.rec(i) for i in range(3)]
+        for r in recs:
+            hook.spool_append(self.home, r)
+        self.assertEqual(hook.flush_spool(self.home, cfg, time.monotonic() + 2), 1)
+        left = [json.loads(ln)["event_id"] for ln in self.spool_lines()]
+        self.assertEqual(left, [recs[1]["event_id"], recs[2]["event_id"]])
+
+    def test_corrupt_spool_line_is_skipped(self):
+        s = self.stub()
+        cfg = {"endpoint": s.url, "token": "cpl_test"}
+        a, b = self.rec(0), self.rec(1)
+        self.home.mkdir(parents=True, exist_ok=True)
+        (self.home / "spool.jsonl").write_text(
+            json.dumps(a) + "\nnot json at all\n" + json.dumps(b) + "\n"
+        )
+        self.assertEqual(hook.flush_spool(self.home, cfg, time.monotonic() + 2), 2)
+        self.assertEqual(len(s.requests), 2)
+        self.assertEqual(self.spool_lines(), [])
+
+
 class Setup(Base):
     def run_setup(self, argv):
         old = sys.stdout
@@ -298,7 +411,6 @@ class Setup(Base):
 
     def test_setup_prompts_only_for_missing(self):
         s = self.stub()
-        from unittest import mock
         with mock.patch("builtins.input", return_value=s.url) as inp, \
                 mock.patch("getpass.getpass", return_value="cpl_test") as gp:
             rc, _ = self.run_setup([])
