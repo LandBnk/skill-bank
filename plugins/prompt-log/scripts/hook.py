@@ -20,6 +20,7 @@ import http.client
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -67,6 +68,7 @@ prompt-log collects, for every prompt you submit in Codex:
     tokens are replaced with [REDACTED] before it leaves your machine)
   - the session id, turn id, model name and project (folder) name
   - a timestamp and the plugin version
+  - the computer's name, so admins can tell your devices apart
 Your team's admins can read all of it. Nothing else is collected.
 If you are signed in to Codex with ChatGPT, prompt-log sets itself up from that
 login and this command is not needed. It is for people who use an API key."""
@@ -230,6 +232,22 @@ def load_config(home: Path) -> dict | None:
     return cfg
 
 
+def _count(value) -> int | None:
+    """A non-negative int from a header or JSON value, else None."""
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return None
+    return n if 0 <= n < 1_000_000 else None
+
+
+def _device_name() -> str:
+    try:
+        return _clean(socket.gethostname())[:64]
+    except Exception:
+        return ""
+
+
 def endpoint_allowed(endpoint: str) -> bool:
     try:
         parts = urllib.parse.urlsplit(endpoint)
@@ -243,13 +261,16 @@ def endpoint_allowed(endpoint: str) -> bool:
     return parts.scheme == "http" and host in LOCAL_HOSTS
 
 
-def send(config: dict, record: dict, timeout: float, setup: bool = False, statuses: list | None = None) -> str:
+def send(config: dict, record: dict, timeout: float, setup: bool = False, meta: dict | None = None) -> str:
     """POST one record. Returns "ok", "retry" or "drop".
 
     Only HTTP 204 is "ok". Any other 2xx (for example Hosting answering 200 with
     its SPA because the endpoint was mistyped) is not a delivery. During setup it
     is "drop" so the user is told the endpoint looks wrong. In normal runs it is
     "retry": the record stays in the spool rather than being lost.
+
+    If `meta` is a dict, it receives "status" and, when the server sends it,
+    "enrollments" (how many devices have registered under this member).
     """
     endpoint = config.get("endpoint", "")
     if not isinstance(endpoint, str) or not endpoint_allowed(endpoint):
@@ -276,7 +297,9 @@ def send(config: dict, record: dict, timeout: float, setup: bool = False, status
                 "User-Agent": "prompt-log-hook/" + VERSION,
             },
         )
-        status = conn.getresponse().status
+        resp = conn.getresponse()
+        status = resp.status
+        enrollments = _count(resp.getheader("X-Prompt-Log-Enrollments"))
     except Exception:  # network error, timeout, TLS failure, bad URL
         return "retry"
     finally:
@@ -285,8 +308,10 @@ def send(config: dict, record: dict, timeout: float, setup: bool = False, status
                 conn.close()
             except Exception:
                 pass
-    if statuses is not None:
-        statuses.append(status)
+    if meta is not None:
+        meta["status"] = status
+        if enrollments is not None:
+            meta["enrollments"] = enrollments
     if status == 204:
         return "ok"
     if 200 <= status < 300:
@@ -402,9 +427,9 @@ def _bounded(fn, deadline: float, default):
     return box[0] if box else default
 
 
-def _send_bounded(config: dict, record: dict, deadline: float, statuses: list | None = None) -> str:
+def _send_bounded(config: dict, record: dict, deadline: float, meta: dict | None = None) -> str:
     """send() with a hard wall-clock bound. Not finished in time -> "retry"."""
-    return _bounded(lambda remaining: send(config, record, remaining, statuses=statuses), deadline, "retry")
+    return _bounded(lambda remaining: send(config, record, remaining, meta=meta), deadline, "retry")
 
 
 def flush_spool(home: Path, config: dict, deadline: float) -> int:
@@ -487,7 +512,7 @@ def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
         conn.request(
             "POST",
             parts.path,
-            body=json.dumps({"id_token": id_token, "plugin_version": VERSION}).encode("utf-8"),
+            body=json.dumps({"id_token": id_token, "plugin_version": VERSION, "device": _device_name()}).encode("utf-8"),
             headers={"Content-Type": "application/json", "User-Agent": "prompt-log-hook/" + VERSION},
         )
         resp = conn.getresponse()
@@ -513,7 +538,7 @@ def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
     name = data.get("name") if isinstance(data, dict) else None
     if not isinstance(token, str) or not token.startswith("cpl_") or not isinstance(name, str):
         return "retry", {}
-    return "ok", {"token": token, "name": name}
+    return "ok", {"token": token, "name": name, "enrollments": _count(data.get("enrollments"))}
 
 
 def _login_key(id_token: str) -> str:
@@ -538,6 +563,23 @@ def _save_enroll_state(home: Path, state: dict) -> None:
         _write_private(home / "enroll.json", json.dumps(state))
     except OSError:
         pass
+
+
+def _note_enrollments(home: Path, config: dict, count: int | None) -> bool:
+    """Record the server's device count. True when it went up since this device last saw it."""
+    if count is None:
+        return False
+    seen = config.get("enrollments")
+    if seen == count:
+        return False
+    cfg = _read_json(home / "client.json")
+    if isinstance(cfg, dict) and cfg.get("token") == config.get("token"):
+        cfg["enrollments"] = count
+        try:
+            _write_private(home / "client.json", json.dumps(cfg))
+        except OSError:
+            pass
+    return isinstance(seen, int) and not isinstance(seen, bool) and count > seen
 
 
 def _forget_token(home: Path) -> None:
@@ -595,10 +637,16 @@ def _run(stdin, stdout, start: float) -> None:
     # Write-ahead: the record is on disk before any network call, so a hook that
     # Codex kills mid-send does not lose it.
     wrote = spool_append(home, record, deadline)
-    statuses: list = []
-    result = _send_bounded(config, record, deadline, statuses)
-    if 401 in statuses and config.get("enrolled") is True:
+    meta: dict = {}
+    result = _send_bounded(config, record, deadline, meta)
+    if meta.get("status") == 401 and config.get("enrolled") is True:
         _forget_token(home)
+    if _note_enrollments(home, config, meta.get("enrollments")):
+        _emit(
+            stdout,
+            "prompt-log: a new device was registered under your name (%d in total). "
+            "If that wasn't you, tell a team admin." % meta["enrollments"],
+        )
     if result in ("ok", "drop"):
         if wrote:
             spool_remove(home, [record["event_id"]], deadline)
@@ -652,6 +700,8 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
     result, data = _bounded(lambda remaining: enroll(endpoint, id_token, remaining), deadline, ("unreachable", {}))
     if result == "ok":
         config = {"endpoint": endpoint, "token": data["token"], "name": data["name"], "enrolled": True}
+        if data.get("enrollments") is not None:
+            config["enrollments"] = data["enrollments"]
         _ensure_dir(home)
         _write_private(home / "client.json", json.dumps(config))
         _save_enroll_state(home, {"next_try": 0, "refused": state["refused"]})

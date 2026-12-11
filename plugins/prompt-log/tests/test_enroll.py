@@ -27,6 +27,7 @@ class Server:
 
     def __init__(self, enroll=(200, {"token": "cpl_issued", "name": "Asha Rao"}), ingest=204, delay=0.0) -> None:
         self.enroll = enroll
+        self.enrollments = None  # value of X-Prompt-Log-Enrollments on ingest replies
         self.delay = delay
         self.ingest = ingest
         self.requests: list = []
@@ -44,6 +45,8 @@ class Server:
                 else:
                     status, data = srv.ingest, b""
                 self.send_response(status)
+                if self.path != "/api/enroll" and srv.enrollments is not None:
+                    self.send_header("X-Prompt-Log-Enrollments", str(srv.enrollments))
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
@@ -246,6 +249,45 @@ class Enroll(Base):
         rc, out = self.run_main({"session_id": "s1", "prompt": "hello"})
         self.assertIn("--setup", json.loads(out)["systemMessage"])
         self.assertEqual(self.spool_lines(), [])
+
+    def test_sends_device_name_only_with_id_token(self):
+        s = self.server()
+        self.login()
+        with mock.patch("socket.gethostname", return_value="asha-mbp" + "x" * 100):
+            self.run_main({"session_id": "s1", "prompt": "hello"})
+        body = json.loads(s.requests[0]["raw"])
+        self.assertEqual(sorted(body), ["device", "id_token", "plugin_version"])
+        self.assertEqual(body["device"], ("asha-mbp" + "x" * 100)[:64])
+
+    def test_new_device_is_announced_once(self):
+        s = self.server(enroll=(200, {"token": "cpl_issued", "name": "Asha Rao", "enrollments": 1}))
+        self.login()
+        self.run_main({"session_id": "s1", "prompt": "one"})
+        self.assertEqual(self.config()["enrollments"], 1)
+        s.enrollments = 1
+        rc, out = self.run_main({"session_id": "s1", "prompt": "two"})
+        self.assertEqual(out, "")
+        s.enrollments = 2
+        rc, out = self.run_main({"session_id": "s1", "prompt": "three"})
+        msg = json.loads(out)["systemMessage"]
+        self.assertIn("new device", msg)
+        self.assertIn("2", msg)
+        self.assertIn("admin", msg)
+        self.assertEqual(self.config()["enrollments"], 2)
+        rc, out = self.run_main({"session_id": "s2", "prompt": "four"})
+        self.assertEqual(out, "")
+
+    def test_first_count_seen_is_not_announced(self):
+        s = self.server()
+        self.configure(s.url, "cpl_manual")
+        s.enrollments = 3
+        rc, out = self.run_main({"session_id": "s1", "prompt": "hello"})
+        self.assertEqual(out, "")
+        self.assertEqual(self.config()["enrollments"], 3)
+        s.enrollments = None
+        rc, out = self.run_main({"session_id": "s1", "prompt": "again"})
+        self.assertEqual(out, "")
+        self.assertEqual(self.config()["enrollments"], 3)
 
     def test_enroll_url(self):
         self.assertEqual(hook.enroll_url("https://h.web.app/api/ingest"), "https://h.web.app/api/enroll")

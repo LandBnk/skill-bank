@@ -4,7 +4,9 @@ Prompt log sends every prompt you submit in Codex to your team's prompt log.
 
 **Who you are:** if you are signed in to Codex with ChatGPT, your first prompt registers you with the team log under the name and email of that login. To do that, the plugin sends the ID token Codex saved at login (in `~/.codex/auth.json`) to the team server once. It never reads or sends your access or refresh token. A message in Codex confirms when you are registered.
 
-**What is collected:** the prompt text, the project folder name, the session, the turn, the model, the time and the plugin version.
+**What is collected:** the prompt text, the project folder name, the session, the turn, the model, the time and the plugin version. When it registers, it also sends your computer's name, so admins can tell your devices apart.
+
+**If someone else uses your login:** when a new device registers under your name, prompt-log tells you on your other devices. If that wasn't you, tell a team admin. They can remove that device. Then sign out of ChatGPT on all devices, so a copied login can't be renewed.
 
 **Who can read it:** team admins only, from a web page. Teammates cannot read prompts, including their own.
 
