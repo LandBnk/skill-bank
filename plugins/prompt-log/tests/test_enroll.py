@@ -14,19 +14,20 @@ from test_hook import Base, hook
 import unittest
 
 
-def fake_id_token(sub: str = "user-1") -> str:
+def fake_id_token(sub: str = "user-1", iat: int = 1) -> str:
     def b64(v) -> str:
         return base64.urlsafe_b64encode(json.dumps(v).encode()).decode().rstrip("=")
 
-    payload = {"sub": "auth0|x", "https://api.openai.com/auth": {"chatgpt_user_id": sub}, "name": "Asha Rao"}
+    payload = {"sub": "auth0|x", "iat": iat, "https://api.openai.com/auth": {"chatgpt_user_id": sub}, "name": "Asha Rao"}
     return "%s.%s.%s" % (b64({"alg": "RS256", "kid": "k"}), b64(payload), "c2ln")
 
 
 class Server:
     """Stub for /api/enroll (JSON reply) and /api/ingest (empty reply)."""
 
-    def __init__(self, enroll=(200, {"token": "cpl_issued", "name": "Asha Rao"}), ingest=204) -> None:
+    def __init__(self, enroll=(200, {"token": "cpl_issued", "name": "Asha Rao"}), ingest=204, delay=0.0) -> None:
         self.enroll = enroll
+        self.delay = delay
         self.ingest = ingest
         self.requests: list = []
         srv = self
@@ -36,8 +37,10 @@ class Server:
                 body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
                 srv.requests.append({"path": self.path, "headers": dict(self.headers), "raw": body})
                 if self.path == "/api/enroll":
+                    if srv.delay:
+                        time.sleep(srv.delay)
                     status, payload = srv.enroll
-                    data = json.dumps(payload).encode()
+                    data = payload.encode() if isinstance(payload, str) else json.dumps(payload).encode()
                 else:
                     status, data = srv.ingest, b""
                 self.send_response(status)
@@ -74,12 +77,12 @@ class Enroll(Base):
         self.addCleanup(os.environ.pop, "PROMPT_LOG_ENDPOINT", None)
         return s
 
-    def login(self, sub: str = "user-1") -> None:
+    def login(self, sub: str = "user-1", iat: int = 1) -> None:
         (self.codex_home / "auth.json").write_text(json.dumps({
             "auth_mode": "chatgpt",
             "OPENAI_API_KEY": None,
             "tokens": {
-                "id_token": fake_id_token(sub),
+                "id_token": fake_id_token(sub, iat),
                 "access_token": "ACCESS-SECRET",
                 "refresh_token": "REFRESH-SECRET",
                 "account_id": "acct",
@@ -138,6 +141,44 @@ class Enroll(Base):
         self.login("user-2")
         self.run_main({"session_id": "s3", "prompt": "third"})
         self.assertEqual(s.paths(), ["/api/enroll", "/api/enroll"])
+
+    def test_renewed_login_is_tried_again_after_refusal(self):
+        s = self.server(enroll=(403, {"error": "revoked"}))
+        self.login()
+        self.run_main({"session_id": "s1", "prompt": "hello"})
+        self.login(iat=2)  # Codex renewed the same account's login
+        s.enroll = (200, {"token": "cpl_issued", "name": "Asha Rao"})
+        self.run_main({"session_id": "s2", "prompt": "again"})
+        self.assertEqual(s.paths(), ["/api/enroll", "/api/enroll", "/api/ingest"])
+
+    def test_other_403_is_not_a_refusal(self):
+        for payload in ("<html>Forbidden</html>", {"error": "something else"}):
+            with self.subTest(payload=payload):
+                for f in ("spool.jsonl", "enroll.json"):
+                    (self.home / f).unlink(missing_ok=True)
+                self.server(enroll=(403, payload))
+                self.login()
+                t = time.time()
+                rc, out = self.run_main({"session_id": "s-%d" % len(str(payload)), "prompt": "hello"})
+                self.assertEqual(out, "")
+                self.assertEqual(self.enroll_state()["refused"], [])
+                self.assertAlmostEqual(self.enroll_state()["next_try"], t + 600, delta=5)
+                self.assertEqual(len(self.spool_lines()), 1)
+
+    def test_timeout_or_unreachable_retries_soon(self):
+        s = self.server(delay=3)
+        self.login()
+        t = time.time()
+        t0 = time.monotonic()
+        self.run_main({"session_id": "s1", "prompt": "hello"})
+        self.assertLess(time.monotonic() - t0, 2.8)
+        self.assertAlmostEqual(self.enroll_state()["next_try"], t + 60, delta=5)
+        self.assertEqual(len(self.spool_lines()), 1)
+        os.environ["PROMPT_LOG_ENDPOINT"] = "http://127.0.0.1:9/api/ingest"
+        (self.home / "enroll.json").unlink()
+        t = time.time()
+        self.run_main({"session_id": "s1", "prompt": "again"})
+        self.assertAlmostEqual(self.enroll_state()["next_try"], t + 60, delta=5)
 
     def test_enroll_401_sets_cooldown_keeps_spool(self):
         for status in (401, 503):
@@ -210,10 +251,6 @@ class Enroll(Base):
         self.assertEqual(hook.enroll_url("https://h.web.app/api/ingest"), "https://h.web.app/api/enroll")
         self.assertEqual(hook.enroll_url("http://127.0.0.1:5000/api/ingest"), "http://127.0.0.1:5000/api/enroll")
         self.assertIsNone(hook.enroll_url("https://h.web.app/api/other"))
-
-    def test_token_subject(self):
-        self.assertEqual(hook.token_subject(fake_id_token("u9")), "u9")
-        self.assertIsNone(hook.token_subject("garbage"))
 
 
 if __name__ == "__main__":

@@ -12,7 +12,6 @@ Stdlib only; runs on the system Python 3.9.
 from __future__ import annotations
 
 import argparse
-import base64
 import datetime
 import fcntl
 import getpass
@@ -35,7 +34,9 @@ VERSION = "0.2.0"
 # The team's ingest endpoint, used when client.json and PROMPT_LOG_ENDPOINT give none.
 # Filled in at deploy (see the prompt-log repo's deploy checklist). Empty = not set up.
 DEFAULT_ENDPOINT = ""
-ENROLL_COOLDOWN = 600  # seconds between failed enrollment attempts
+ENROLL_COOLDOWN = 600  # seconds after the server answered an enrollment with an error
+ENROLL_RETRY_SOON = 60  # seconds after a timeout or network error (e.g. a cold start)
+REFUSED_KEEP = 20  # refused login tokens remembered
 MAX_RESPONSE_BYTES = 65536
 
 TOTAL_BUDGET = 2.5  # seconds, from process start
@@ -466,27 +467,18 @@ def codex_id_token() -> str | None:
     return id_token if isinstance(id_token, str) and id_token.count(".") == 2 else None
 
 
-def token_subject(id_token: str) -> str | None:
-    """Who the ID token names (unverified; only used to remember a refusal locally)."""
-    try:
-        part = id_token.split(".")[1]
-        payload = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
-    except Exception:
-        return None
-    if not isinstance(payload, dict):
-        return None
-    auth = payload.get("https://api.openai.com/auth")
-    sub = auth.get("chatgpt_user_id") if isinstance(auth, dict) else None
-    if not isinstance(sub, str) or not sub:
-        sub = payload.get("sub")
-    return sub if isinstance(sub, str) and sub else None
-
-
 def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
-    """POST the ID token to /api/enroll. Returns ("ok", {"token", "name"}), ("refused", {}) or ("retry", {})."""
+    """POST the ID token to /api/enroll.
+
+    Returns ("ok", {"token", "name"}); ("refused", {}) when the server says this login is not
+    accepted (403 with error not_allowed or revoked); ("unreachable", {}) on a timeout or network
+    error; ("retry", {}) for any other answer.
+    """
     url = enroll_url(endpoint)
-    if not url or not endpoint_allowed(url) or timeout <= 0:
+    if not url or not endpoint_allowed(url):
         return "retry", {}
+    if timeout <= 0:
+        return "unreachable", {}
     conn = None
     try:
         parts = urllib.parse.urlsplit(url)
@@ -501,20 +493,21 @@ def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
         resp = conn.getresponse()
         status, raw = resp.status, resp.read(MAX_RESPONSE_BYTES)
     except Exception:
-        return "retry", {}
+        return "unreachable", {}
     finally:
         if conn is not None:
             try:
                 conn.close()
             except Exception:
                 pass
-    if status == 403:
-        return "refused", {}
-    if status != 200:
-        return "retry", {}
     try:
         data = json.loads(raw)
     except ValueError:
+        data = None
+    if status == 403:
+        error = data.get("error") if isinstance(data, dict) else None
+        return ("refused", {}) if error in ("not_allowed", "revoked") else ("retry", {})
+    if status != 200 or data is None:
         return "retry", {}
     token = data.get("token") if isinstance(data, dict) else None
     name = data.get("name") if isinstance(data, dict) else None
@@ -523,8 +516,9 @@ def enroll(endpoint: str, id_token: str, timeout: float) -> tuple:
     return "ok", {"token": token, "name": name}
 
 
-def _subject_key(subject: str) -> str:
-    return hashlib.sha256(subject.encode("utf-8")).hexdigest()
+def _login_key(id_token: str) -> str:
+    """Refusals are remembered per login token, so a renewed or different login is tried again."""
+    return hashlib.sha256(id_token.encode("utf-8")).hexdigest()
 
 
 def _enroll_state(home: Path) -> dict:
@@ -638,13 +632,13 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
                 "Sign in to Codex with ChatGPT, or ask a team admin for a token and run: " + setup_cmd,
             )
         return
-    subject = token_subject(id_token)
+    login = _login_key(id_token)
     state = _enroll_state(home)
     refused_msg = (
         "prompt-log: this Codex account is not accepted by the team prompt log, so prompts are "
         "not logged. If that is wrong, ask a team admin."
     )
-    if subject and _subject_key(subject) in state["refused"]:
+    if login in state["refused"]:
         if _first_time(home, "refused", session_id):
             _emit(stdout, refused_msg)
         return
@@ -655,7 +649,7 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
         spool_append(home, record, max(deadline, time.monotonic() + 0.1))
     if time.time() < state["next_try"]:
         return
-    result, data = _bounded(lambda remaining: enroll(endpoint, id_token, remaining), deadline, ("retry", {}))
+    result, data = _bounded(lambda remaining: enroll(endpoint, id_token, remaining), deadline, ("unreachable", {}))
     if result == "ok":
         config = {"endpoint": endpoint, "token": data["token"], "name": data["name"], "enrolled": True}
         _ensure_dir(home)
@@ -668,10 +662,7 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
         )
         flush_spool(home, config, deadline)
     elif result == "refused":
-        if subject:
-            state["refused"].append(_subject_key(subject))
-        else:  # cannot remember the refusal by account, so back off instead
-            state["next_try"] = time.time() + ENROLL_COOLDOWN
+        state["refused"] = (state["refused"] + [login])[-REFUSED_KEEP:]
         _save_enroll_state(home, state)
         try:  # nothing held for this login can ever be delivered
             with _SpoolLock(home, max(deadline, time.monotonic() + 0.1)):
@@ -681,7 +672,8 @@ def _run_unenrolled(home: Path, event: dict, session_id, stdout, deadline: float
         if _first_time(home, "refused", session_id):
             _emit(stdout, refused_msg)
     else:
-        state["next_try"] = time.time() + ENROLL_COOLDOWN
+        wait = ENROLL_RETRY_SOON if result == "unreachable" else ENROLL_COOLDOWN
+        state["next_try"] = time.time() + wait
         _save_enroll_state(home, state)
 
 
