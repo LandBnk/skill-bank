@@ -5,7 +5,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | Skill | Use it when | Account |
 | --- | --- | --- |
 | [Setup](plugins/skill-bank/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
-| [Scribe](plugins/skill-bank/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
+| [Scribe](plugins/skill-bank/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. Give it a Linear issue ID (for example one created from Slack) and it rewrites the ticket to the team template with labels and priority, after you approve the update. | Your own Seven12 Linear account |
 | [Create PR](plugins/skill-bank/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
 | [Prompt log](plugins/skill-bank/PROMPT-LOG.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
 
@@ -42,4 +42,3 @@ For Scribe, connect Linear and try asking “What have we already decided about 
 1. Develop draft skills under [`development/`](development/README.md). Give each skill a `SKILL.md` with a frontmatter `name` and a `description` that explains when it should activate. Keep its guides, templates, and assets in the skill directory.
 2. Move release-ready skills into [`plugins/skill-bank/skills/`](plugins/skill-bank/skills/) and add them to the table above. List any account or service members need.
 3. From the repository root, run `codex plugin marketplace add .` and `codex plugin add skill-bank@skill-bank`. Exercise a representative request, then open a pull request describing what worked. Bump the version in both the [portable manifest](plugins/skill-bank/plugin.json) and the [Claude Code manifest](plugins/skill-bank/.claude-plugin/plugin.json) for updates.
-
