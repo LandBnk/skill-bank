@@ -43,14 +43,3 @@ For Scribe, connect Linear and try asking “What have we already decided about 
 2. Move release-ready skills into [`plugins/skill-bank/skills/`](plugins/skill-bank/skills/) and add them to the table above. List any account or service members need.
 3. From the repository root, run `codex plugin marketplace add .` and `codex plugin add skill-bank@skill-bank`. Exercise a representative request, then open a pull request describing what worked. Bump the version in both the [portable manifest](plugins/skill-bank/plugin.json) and the [Claude Code manifest](plugins/skill-bank/.claude-plugin/plugin.json) for updates.
 
-## Sync skills to LandBnk
-
-The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It discovers released skills under `plugins/skill-bank/skills/`, copies the complete tracked plugin bundle to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keep draft skills in `development/`. Codex loads hooks through the installed plugin. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
-
-The workflow opens or updates one draft PR from `codex/skill-bank-sync`. The generated directory and the links listed in its `skills.json` manifest are managed by the sync. Keep LandBnk-specific skills in their own directories under `.agents/skills/`. A name collision with a local directory or link fails the run.
-
-### Enable the workflow
-
-1. Create an organization-owned GitHub App with repository **Contents** and **Pull requests** set to **Read and write**. Install it on only `LandBnk/LandBnk` and generate a private key. [GitHub App authentication](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/trigger-a-workflow#triggering-a-workflow-from-a-workflow)
-2. In Skill Bank, create the `landbnk-skill-sync` Actions environment and restrict its deployment branch policy to the branch `main`. Set the environment variable `SKILL_SYNC_APP_CLIENT_ID` and the environment secret `SKILL_SYNC_APP_PRIVATE_KEY` to the app's client ID and full PEM key. [GitHub Actions environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
-3. With the workflow on Skill Bank's `main`, run **Sync skills to LandBnk** from the Actions tab. Review the draft PR and its checks in LandBnk.
