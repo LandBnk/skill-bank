@@ -4,7 +4,7 @@ Reference map checked 15 December 2026. Resolve exact IDs against `list_issue_la
 
 ## Required label set
 
-Every product ticket scribe creates or enriches carries:
+Every product issue scribe creates or enriches carries:
 
 | Axis | How many | Choose from |
 | --- | --- | --- |
@@ -73,4 +73,4 @@ Take the platform from the report, recording or reporter. If it is unknown, ask 
 | `HR Admin` | Hiring and employee experience work. |
 | `Admin` | Asset management, equipment and related handovers. |
 
-**Kind labels.** The workspace guide lists removal of `Feature` and `Improvement` as an open task, but both are active in the live catalog. Apply them as the kind label while they are active. If the live catalog shows either as retired, or the live guide has adopted a replacement, follow that instead and say so in the proposal. When updating an existing ticket, show label changes, including which child a single-select replacement displaces, and preserve unrelated labels. A new or renamed label merits a catalog refresh; changing the taxonomy itself requires a separate user request.
+**Kind labels.** The workspace guide lists removal of `Feature` and `Improvement` as an open task, but both are active in the live catalog. Apply them as the kind label while they are active. If the live catalog shows either as retired, or the live guide has adopted a replacement, follow that instead and say so in the proposal. When updating an existing issue, show label changes, including which child a single-select replacement displaces, and preserve unrelated labels. A new or renamed label merits a catalog refresh; changing the taxonomy itself requires a separate user request.
