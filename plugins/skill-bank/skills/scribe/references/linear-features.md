@@ -17,7 +17,8 @@ Choose the smallest record whose owner can act on the information. One discussio
 | Cycle | A commitment to a specific planning period. Distinguish scope approval from scheduling. |
 | Project update | A requested status report on progress, risks and next steps. Link its supporting decisions and issues. Draft when the request is for a draft. |
 | Triage or workflow status | Use the team's configured intake and verify its live states. Follow [Start work on an issue](linear-updates.md#start-work-on-an-issue) when the user begins work. For other transitions, confirm the change with the team. Resolve a material conflict between written policy and available states before committing a status. |
-| Labels | Classify the surface, functional domain and applicable kind of work. Use the owning team's live label catalog. |
+| Labels | Apply the [required label set](linear-labels.md#required-label-set): app, area, kind and, for bugs, environment. Use the owning team's live label catalog. |
+| Priority | Set it on every issue scribe creates or enriches. Seven12 uses it in place of severity; choose it with [Priority](issue-templates.md#priority). |
 | Template | Retrieve the applicable existing team or workspace template. Fill fields supported by the source and apply the bug reproduction gate. |
 | Custom view | Look up an existing saved filter for repeated questions across the same issues or projects. A one-off question can use ordinary search. |
 

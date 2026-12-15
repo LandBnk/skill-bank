@@ -1,8 +1,21 @@
 # Seven12 issue labels
 
-Reference map checked 8 December 2026. Resolve exact IDs against `list_issue_labels(team, includeGroups=true, includeArchived=false)` at the point of use. The Product Team has workspace labels plus four team-specific platform labels in the `Enviornment` group. Follow pagination. `app` and `area` are single-select axes; `Enviornment` is multi-select. Apply their children, never the group itself. Project and initiative labels have separate catalogs, both empty in this snapshot.
+Reference map checked 15 December 2026. Resolve exact IDs against `list_issue_labels(team, includeGroups=true, includeArchived=false)` at the point of use. The Product Team has workspace labels plus four team-specific platform labels in the `Enviornment` group. Follow pagination. `app` and `area` are single-select axes; `Enviornment` is multi-select. Apply their children, never the group itself. A label with `retiredAt` cannot be applied. Project and initiative labels have separate catalogs, both empty in this snapshot.
 
-Seven12's guide calls for one applicable app and area on product issues. Choose the affected product and domain using the input and existing record. Ask when a material choice is ambiguous. For operational work, use its actual team convention. Example: a LandBnk parcel-search defect can map to `landbnk`, `search` and `Bug`. Creating a research document about sign-in does not imply the `documents` product area.
+## Required label set
+
+Every product issue scribe creates or enriches carries:
+
+| Axis | How many | Choose from |
+| --- | --- | --- |
+| App | Exactly one | The [App](#app) group. |
+| Area | Exactly one | The [Area](#area) group. |
+| Kind | Exactly one | `Bug`, `Improvement`, `Feature`, `research`, `debt` or `chore`, matching the template used. |
+| Environment | Each affected platform, for bugs | The [Environment](#environment) group, when the source names or shows the platform. |
+
+Choose the affected product and domain from the input, the existing record and any traced code. When one choice is a genuine toss-up, propose the likelier label with its reason and ask in the same message; do not drop the axis. For operational work (`KB`, `VoC`, `HR Admin`, `Admin`), use that team's actual convention instead of app and area. Example: a LandBnk parcel-search defect seen on Android maps to `landbnk`, `search`, `Bug` and `Mobile-Android`. Creating a research document about sign-in does not imply the `documents` product area.
+
+On create, pass the full set in `labels` (the template's own labels merge in). On update, use `addLabels` and `removeLabels` so unrelated labels survive. Send label names; switch to the IDs from the live catalog when a name matches more than one label.
 
 ## App
 
@@ -50,8 +63,8 @@ Take the platform from the report, recording or reporter. If it is unknown, ask 
 | Label | Use |
 | --- | --- |
 | `Bug` | Behavior fails an agreed requirement or previously working behavior regresses. |
-| `Improvement` | An enhancement to an existing capability. Confirm the current team convention before adding it. |
-| `Feature` | A new product capability. Confirm the current team convention before adding it. |
+| `Improvement` | An enhancement to an existing capability. |
+| `Feature` | A new product capability. |
 | `research` | A product hypothesis, recurring pattern or unvalidated concept to investigate. |
 | `debt` | Technical debt the team intends to track or pay down. |
 | `chore` | Routine maintenance, upgrades and operational engineering work. |
@@ -60,4 +73,4 @@ Take the platform from the report, recording or reporter. If it is unknown, ask 
 | `HR Admin` | Hiring and employee experience work. |
 | `Admin` | Asset management, equipment and related handovers. |
 
-**Existing assignments.** The workspace guide lists removal of `Feature` and `Improvement` as an open task; both were still assigned when this map was checked. Preserve them on existing records. Before adding either to new work, consult the live rule or template. A catalog entry establishes availability, not a decision to use it. When updating an existing issue, show label changes, including which child a single-select replacement displaces, and preserve unrelated labels. A new or renamed label merits a catalog refresh; changing the taxonomy itself requires a separate user request.
+**Kind labels.** The workspace guide lists removal of `Feature` and `Improvement` as an open task, but both are active in the live catalog. Apply them as the kind label while they are active. If the live catalog shows either as retired, or the live guide has adopted a replacement, follow that instead and say so in the proposal. When updating an existing issue, show label changes, including which child a single-select replacement displaces, and preserve unrelated labels. A new or renamed label merits a catalog refresh; changing the taxonomy itself requires a separate user request.

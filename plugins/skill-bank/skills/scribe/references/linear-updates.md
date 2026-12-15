@@ -6,7 +6,7 @@ Use the connected Linear MCP with the teammate's access. Resolve capabilities in
 
 **Standing description update.** When normal Scribe use surfaces a clearly relevant, vague assigned issue, [clarify it with the developer](issue-templates.md#clarify-a-vague-assigned-issue) and save the confirmed description without asking for separate approval. This permission covers the description field. Honor explicit draft-only, review-only, and narrower scope instructions. Unrelated or uncertain search matches are outside this rule.
 
-**Create PR handoff.** When Create PR delegates its authorized post-publication update, verify the ticket description first, then post and verify its brief, code-free implementation comment. The handoff authorizes both writes for the linked ticket.
+**Create PR handoff.** When Create PR delegates its authorized post-publication update, verify the issue description first, then post and verify its brief, code-free implementation comment. The handoff authorizes both writes for the linked issue.
 
 ### Start work on an issue
 
@@ -23,6 +23,8 @@ flowchart TD
     A["Product discussion or supplied document"] --> B{"What does the user want?"}
     B -->|Question, brainstorm or review| C["Answer in chat and cite Linear when relevant"]
     B -->|Start work on an issue| S["Apply the work-start workflow above"]
+    B -->|Enrich an existing issue| R["Apply the issue enrichment workflow"]
+    R --> H
     B -->|Capture work or a decision| D["Search Linear and read likely matches"]
     D --> E{"What did the search establish?"}
     E -->|Already recorded| F["Return its link"]
@@ -48,7 +50,7 @@ Follow result cursors for plausible matches. Narrow or broaden a misleading quer
 | Already recorded with the same evidence | Return the ID/link. No duplicate issue, document, customer request or comment. |
 | Several plausible matches | Show candidates with the distinction that matters, such as consumer versus admin search. Ask which record is intended or whether the work is distinct. |
 | One existing match requiring approval | Quote or summarize the current criterion and show the exact proposed replacement or addition, with scope and source. Offer apply, revise or skip. Wait. |
-| New, appropriate, clearly requested or agreed | Use the owning team, template and required fields. Check bug reproduction, design references and labels as applicable. Create without a redundant confirmation. A plausible existing match blocks this route until resolved. |
+| New, appropriate, clearly requested or agreed | Use the owning team, template and required fields, including the required label set and an explicit priority. Check bug reproduction and design references as applicable. Create without a redundant confirmation. A plausible existing match blocks this route until resolved. |
 
 For changes outside the standing workflows, use the approval steps below.
 
@@ -63,7 +65,8 @@ For changes outside the standing workflows, use the approval steps below.
 - For new issues, use `save_issue` with team, title, appropriate template and supported fields. For updates supply the existing ID. Prefer an exact, uniquely anchored description patch and additive label operations where offered. With whole-field-only tools, merge the approved delta into freshly read content. Never send stale full descriptions or replace unrelated label sets.
 - For a document, use `save_document` with a title, content and one owning parent on creation. Use its ID and targeted patch for existing documents. An issue-owned document uses `issue`; project- and initiative-owned documents use their matching fields. Preserve existing parentage unless moving the document was approved.
 - Use the native operation for the object. For example, use `save_customer_need` for a customer request and `save_issue` with `parentId` for an approved sub-issue. Source links in the description can provide evidence without copying the entire source. Use the smallest necessary content for the destination's audience.
-- Verify the returned ID with a fresh read: title, changed fields, intended links or parent. For multi-record changes, verify each returned object and map it to the approved item. Report a brief linked receipt for created, updated, already recorded or pending items.
+- Send every approved field in the same `save_issue` call: description or patch, `addLabels`/`removeLabels` (or `labels` on create), `priority`, and any approved project, parent or relations. A description's `**Priority:**` line and the `priority` field are saved together and must match.
+- Verify the returned ID with a fresh read: title, changed fields, every intended label, the priority value, intended links or parent. For multi-record changes, verify each returned object and map it to the approved item. Report a brief linked receipt for created, updated, already recorded or pending items.
 
 ## Partial saves and retries
 
