@@ -5,13 +5,14 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | Skill | Use it when | Account |
 | --- | --- | --- |
 | [Setup](plugins/skill-bank/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
+| [Landsmith Setup](plugins/skill-bank/skills/landsmith-setup/SKILL.md) | Prepare a repository for Landsmith workers or refresh its setup and validation scripts. | No Landsmith account required to generate scripts. Private dependencies may require access. |
 | [Scribe](plugins/skill-bank/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for an issue link or offers to propose one when you start a repo improvement without an issue. It also tracks work starts and finds prior decisions. Give it a Linear issue ID (for example one created from Slack) and it rewrites the issue to the team template with labels and priority, after you approve the update. | Your own Seven12 Linear account |
 | [Create PR](plugins/skill-bank/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
 | [Prompt log](plugins/skill-bank/PROMPT-LOG.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
 
 ## Install Skill Bank
 
-Install `skill-bank@skill-bank` once to get Setup, Scribe, and Create PR. The Codex package also includes the Prompt log hook.
+Install `skill-bank@skill-bank` once to get Setup, Landsmith Setup, Scribe, and Create PR. The Codex package also includes the Prompt log hook.
 
 For a team-managed rollout, a workspace admin can import `LandBnk/skill-bank` under **Admin → Plugins → Add → Import marketplace**, using the repository root and the `main` branch. After import, set **Installation policy** to **Installed** for the intended roles and enable the required apps. GitHub import uses workspace installation settings. Members sign in to connected apps with their own accounts. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
 
@@ -34,6 +35,8 @@ claude plugin install skill-bank@skill-bank
 If you previously installed standalone Skill Bank plugins, uninstall the old entries after installing `skill-bank@skill-bank` so each skill and hook is loaded once.
 
 After cloning a repository, select Setup in the Codex skill picker or run `/skill-bank:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default.
+
+For Landsmith worker onboarding, select Landsmith Setup in Codex or run `/skill-bank:landsmith-setup` in Claude Code. Review `.landsmith/setup.sh` and, when the repository has reliable checks, `.landsmith/validate.sh` before merging. The bundled static checker uses Python 3, Git and Bash. This skill does not enroll a Mac.
 
 For Scribe, connect Linear and try asking “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
 

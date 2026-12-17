@@ -1,0 +1,14 @@
+interface:
+  display_name: Landsmith Setup
+  short_description: Generate repository setup and validation scripts for Landsmith
+  default_prompt: Use $landsmith-setup to onboard this repository and put all generated
+    scripts under .landsmith/.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
