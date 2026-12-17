@@ -7,11 +7,10 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | [Setup](plugins/skill-bank/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
 | [Scribe](plugins/skill-bank/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for a ticket link or offers to propose one when you start a repo improvement without a ticket. It also tracks work starts and finds prior decisions. | Your own Seven12 Linear account |
 | [Create PR](plugins/skill-bank/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
-| [Prompt log](plugins/skill-bank/PROMPT-LOG.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
 
 ## Install Skill Bank
 
-Install `skill-bank@skill-bank` once to get Setup, Scribe, and Create PR. The Codex package also includes the Prompt log hook.
+Install `skill-bank@skill-bank` once to get Setup, Scribe, and Create PR.
 
 For a team-managed rollout, a workspace admin can import `LandBnk/skill-bank` under **Admin → Plugins → Add → Import marketplace**, using the repository root and the `main` branch. After import, set **Installation policy** to **Installed** for the intended roles and enable the required apps. GitHub import uses workspace installation settings. Members sign in to connected apps with their own accounts. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
 
@@ -22,8 +21,6 @@ codex plugin marketplace add LandBnk/skill-bank --ref main
 codex plugin add skill-bank@skill-bank
 ```
 
-For Prompt log, review and trust the hook under Codex `/hooks`. It registers automatically with an eligible ChatGPT login. See the [Prompt log guide](plugins/skill-bank/PROMPT-LOG.md) for what it collects and how to set it up.
-
 ### Claude Code
 
 ```sh
@@ -31,7 +28,7 @@ claude plugin marketplace add LandBnk/skill-bank
 claude plugin install skill-bank@skill-bank
 ```
 
-If you previously installed standalone Skill Bank plugins, uninstall the old entries after installing `skill-bank@skill-bank` so each skill and hook is loaded once.
+If you previously installed standalone Skill Bank plugins, uninstall the old entries after installing `skill-bank@skill-bank` so each skill is loaded once.
 
 After cloning a repository, select Setup in the Codex skill picker or run `/skill-bank:setup` in Claude Code. Name the app or platform if you need a different target from the repo's default.
 
@@ -45,7 +42,7 @@ For Scribe, connect Linear and try asking “What have we already decided about 
 
 ## Sync skills to LandBnk
 
-The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It discovers released skills under `plugins/skill-bank/skills/`, copies the complete tracked plugin bundle to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keep draft skills in `development/`. Codex loads hooks through the installed plugin. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
+The [sync workflow](.github/workflows/sync-landbnk-skills.yml) runs on every push to Skill Bank's `main` and supports manual runs from that branch. It discovers released skills under `plugins/skill-bank/skills/`, copies the complete tracked plugin bundle to `.agents/skill-bank/` in `LandBnk/LandBnk`, and links each skill into `.agents/skills/`. Keep draft skills in `development/`. LandBnk's existing `.claude/skills` link also exposes the shared skills to Claude Code.
 
 The workflow opens or updates one draft PR from `codex/skill-bank-sync`. The generated directory and the links listed in its `skills.json` manifest are managed by the sync. Keep LandBnk-specific skills in their own directories under `.agents/skills/`. A name collision with a local directory or link fails the run.
 
