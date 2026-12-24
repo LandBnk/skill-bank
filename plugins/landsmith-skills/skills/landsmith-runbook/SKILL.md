@@ -7,6 +7,8 @@ description: Use when Scribe or another agent creates or revises multiple relate
 
 Delegate a feature once and keep each child independently reviewable. Linear blocking relationships determine order. The parent runbook defines execution policy. This skill guides agents. It does not install a scheduler.
 
+Before creating or revising a plan, read [rules.md](rules.md) for reuse and scheduling decisions and [notations.md](notations.md) for the standard patterns and policy example. Resolve the canonical parent and compare existing work first. If the plan already matches, report the next eligible work without writing anything.
+
 ## Start with the request
 
 - With Scribe, apply its intake, templates, label and approval guidance. Take ownership of decomposition and validation before issue creation. Return one consolidated plan to the calling workflow. Reuse Scribe’s context and avoid recursive invocations or duplicate writes. Explicit invocation also works for existing parents. If Scribe is unavailable, identify missing conventions and use verified team examples.
@@ -21,20 +23,6 @@ Write the parent outcome, limits, release target, verification evidence and poli
 Use actual Linear “blocked by” links for every prerequisite. Check cycles, missing or external dependencies, reversed links, duplicate ownership and simultaneous changes to shared interfaces. Assign shared contracts to one prerequisite. Split or serialize overlapping work. Never infer order from IDs, list position or parenthood. Reconcile existing instructions such as “wait for merge” with the requested policy. Flag conflicts before execution and preserve deliberate stricter gates.
 
 Keep developer-selected model and effort labels. Model inheritance is undecided. Never infer a combination, copy the parent's label automatically or assign by AI. Flag missing required choices before dispatch and continue planning unaffected work.
-
-## Parent policy example
-
-Use this as descriptive YAML until a deployed schema is verified. Adapt field names to the supported version. Keep task lists and dependency edges out of YAML.
-
-```yaml
-runbook:
-  prerequisites: pr_open_and_local_verification_passed
-  branching: chained_prs
-  parallel_join: temporary_integration_branch
-  upstream_change: finish_turn_then_sync_and_revalidate
-  placement: prefer_same_mac_then_eligible_capacity
-  concurrency: available_worker_slots
-```
 
 ## Apply the agreed rules
 
