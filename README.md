@@ -6,6 +6,7 @@ Reusable skills for Seven12. Browse the catalog below to find a workflow, the ac
 | --- | --- | --- |
 | [Setup](plugins/skill-bank/skills/setup/SKILL.md) | Set up a fresh clone, verify the standard development workflow, and see what still needs configuring. | Depends on the repository and platform |
 | [Landsmith Setup](plugins/skill-bank/skills/landsmith-setup/SKILL.md) | Prepare a repository for Landsmith workers or refresh its setup and validation scripts. | No Landsmith account required to generate scripts. Private dependencies may require access. |
+| [Landsmith Runbook](plugins/landsmith-skills/skills/landsmith-runbook/SKILL.md) | Plan or audit multi-issue Landsmith work, dependencies and PR chains. Available separately in the optional `landsmith-skills` plugin. | Your own Linear account for live issues and GitHub access for PR checks. |
 | [Scribe](plugins/skill-bank/skills/scribe/SKILL.md) | You start a repo improvement, start work on a Linear issue, or discuss a feature request, bug, research question or decision. Scribe asks for an issue link or offers to propose one when you start a repo improvement without an issue. It also tracks work starts and finds prior decisions. Give it a Linear issue ID (for example one created from Slack) and it rewrites the issue to the team template with labels and priority, after you approve the update. | Your own Seven12 Linear account |
 | [Create PR](plugins/skill-bank/skills/create-pr/SKILL.md) | Open a GitHub PR and link its Linear issue. | GitHub CLI and Linear. |
 | [Prompt log](plugins/skill-bank/PROMPT-LOG.md) | Every Codex prompt you submit is sent to the team's prompt log, which admins read. | A Codex ChatGPT login on the team's work domain (API-key users: a token from an admin) |
@@ -39,6 +40,15 @@ After cloning a repository, select Setup in the Codex skill picker or run `/skil
 For Landsmith worker onboarding, select Landsmith Setup in Codex or run `/skill-bank:landsmith-setup` in Claude Code. Review `.landsmith/setup.sh` and, when the repository has reliable checks, `.landsmith/validate.sh` before merging. The bundled static checker uses Python 3, Git and Bash. This skill does not enroll a Mac.
 
 For Scribe, connect Linear and try asking “What have we already decided about saved searches?” In Codex, you can also select Scribe from the skill picker. [Linear MCP setup](https://linear.app/docs/mcp)
+
+## Optional Landsmith skills
+
+After adding the marketplace, install `landsmith-skills@skill-bank` separately if you plan Landsmith work. For managed rollouts, keep this plugin available for optional installation.
+
+- Codex — run `codex plugin add landsmith-skills@skill-bank` and invoke `$landsmith-runbook`.
+- Claude Code — run `claude plugin install landsmith-skills@skill-bank` and invoke `/landsmith-skills:landsmith-runbook`.
+
+Try “Audit this Linear parent and its children for missing dependencies and overlapping scope. Draft the runbook without editing Linear.” The skill can work alongside Scribe and provides a manual handoff when the Hub lacks scheduling support.
 
 ## Contribute a skill
 
