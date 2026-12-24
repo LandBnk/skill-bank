@@ -1,6 +1,6 @@
 ---
 name: landsmith-runbook
-description: Use when Scribe or another agent creates or revises multiple related Linear issues for Landsmith, when planning parent delegation, parallel tasks, chained PRs or execution policies, or when explicitly asked to create, audit or follow a Landsmith runbook.
+description: Use when Scribe or another agent creates or revises multiple related Linear issues for Landsmith, when decomposing a Landsmith feature into independently testable tasks or planning parent delegation, parallel tasks, chained PRs or execution policies, or when explicitly asked to create, audit or follow a Landsmith runbook.
 ---
 
 # Landsmith runbook
@@ -17,6 +17,8 @@ Before creating or revising a plan, read [rules.md](rules.md) for reuse and sche
 - Check deployed Hub and worker support before promising automation. For unsupported installations, produce the plan and a manual handoff listing eligible issues and wait reasons. Verify the actual base contains prerequisites before recommending manual starts. Never bulk-delegate blocked work to simulate orchestration.
 
 ## Author the work
+
+Before writing, apply the coverage and parallelism checks in [rules.md](rules.md). Use the [child brief and worked example](notations.md#child-brief) to test whether a worker can act from the issue alone. Surface uncovered requirements and unsafe overlaps before calling a plan ready.
 
 Write the parent outcome, limits, release target, verification evidence and policy. Give each executable child a single outcome, owned components, inputs and outputs, exclusions, measurable acceptance criteria, local checks and expected evidence. Include a verified repository label. Keep one branch, worktree and PR per coding issue. Separate final integration verification from component tests.
 

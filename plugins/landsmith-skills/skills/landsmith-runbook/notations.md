@@ -46,3 +46,29 @@ runbook:
 For `A → (B ∥ C) → D`, suppose B takes 30 minutes and C takes 10. With two eligible slots, the middle section takes about 30 minutes instead of 40, excluding integration and setup. With one slot, both still qualify after A but execute one at a time. Do not add a B-to-C dependency to describe limited capacity.
 
 If B already has a locally verified open PR and C is running, reuse both. D waits for C. Build the join from the two verified heads when eligible. A repeated planning request changes nothing.
+
+## Child brief
+
+Fit these fields into the existing Linear template. Use repository paths and commands verified in the target project. Flag any missing information instead of guessing.
+
+| Field | What the worker needs |
+| --- | --- |
+| Outcome | Action, observable result and parent requirement served |
+| Inputs | Direct prerequisite, exact output consumed and an example or contract link |
+| Ownership | Writable components, shared resources, exclusions and isolation plan |
+| Verification | Local check, expected success and relevant failure case, evidence to attach |
+| Handoff | Result for downstream consumers and any compatibility or rollback constraint |
+
+## Worked example — audit a model selection plan
+
+A parent requires a developer to select a model, an invalid effort to consume zero slots and actual usage to be visible. The catalog (A) is complete. Worker execution (B) and label sync (C) exist. Inspect their acceptance criteria before adding work. In this example, no existing issue owns admission or reporting. D and E below stand for those responsibilities. If a matching issue already exists, use its ID instead.
+
+| Required result | Planning decision | Evidence |
+| --- | --- | --- |
+| Developer can select an approved combination | Reuse C for publication and B for the actual invocation. D owns the selection handoff. | Selected label resolves to the exact model and effort observed by the worker. |
+| Invalid effort consumes no slot | D owns admission validation. Keep the rejection test with D. | Invalid input produces zero reservations and no worker call. |
+| Verified usage is visible | Reuse B for measured usage output. Add reporting (E) only if no existing view covers it. | Recorded usage agrees with the view. Unavailable data remains unknown. |
+
+If D needs B and C, while E reads only B’s verified output, retain `A → (B ∥ C)` and plan `(B ∥ C) → D` and `B → E`. E need not wait for C. If B and C both reset the same test workspace, give them isolated fixtures or coordinate those checks before allowing concurrent verification. Keep final cross-component checks with the parent’s designated verification owner. A future question about native switching adds no dependency here.
+
+On a second pass, match D and E to the previously created issues by output and scope. With unchanged requirements and evidence, return the existing plan and write nothing.
