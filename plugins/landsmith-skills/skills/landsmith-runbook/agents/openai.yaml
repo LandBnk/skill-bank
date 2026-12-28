@@ -1,0 +1,9 @@
+interface:
+  display_name: Landsmith Runbook
+  short_description: Plan and validate Landsmith work across Linear issues
+  default_prompt: Use $landsmith-runbook with Scribe to plan and validate a Landsmith
+    parent issue, dependencies and execution policies.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

@@ -8,6 +8,10 @@
     {
       "name": "skill-bank",
       "source": "./plugins/skill-bank"
+    },
+    {
+      "name": "landsmith-skills",
+      "source": "./plugins/landsmith-skills"
     }
   ]
 }

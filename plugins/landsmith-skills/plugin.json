@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "landsmith-skills",
+  "version": "1.0.0",
+  "description": "Plan and validate Landsmith runbooks for Linear issues, chained pull requests and worker scheduling.",
+  "author": {
+    "name": "Seven12"
+  },
+  "homepage": "https://github.com/LandBnk/skill-bank"
+}
