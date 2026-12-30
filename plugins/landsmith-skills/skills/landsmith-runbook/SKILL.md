@@ -20,7 +20,7 @@ Before creating or revising a plan, read [rules.md](rules.md) for reuse and sche
 
 Before writing, apply the coverage and parallelism checks in [rules.md](rules.md). Use the [child brief and worked example](notations.md#child-brief) to test whether a worker can act from the issue alone. Surface uncovered requirements and unsafe overlaps before calling a plan ready.
 
-Write the parent outcome, limits, release target, verification evidence and policy. Give each executable child a single outcome, owned components, inputs and outputs, exclusions, measurable acceptance criteria, local checks and expected evidence. Include a verified repository label. Keep one branch, worktree and PR per coding issue. Separate final integration verification from component tests.
+Write the parent outcome, limits, release target, verification evidence and policy. Give each executable child a single outcome, owned components, inputs and outputs, exclusions, measurable acceptance criteria, local checks and expected evidence. Include a verified repository label and the kind label the team uses, such as `Feature`. Keep one branch, worktree and PR per coding issue. Separate final integration verification from component tests.
 
 Use actual Linear “blocked by” links for every prerequisite. Check cycles, missing or external dependencies, reversed links, duplicate ownership and simultaneous changes to shared interfaces. Assign shared contracts to one prerequisite. Split or serialize overlapping work. Never infer order from IDs, list position or parenthood. Reconcile existing instructions such as “wait for merge” with the requested policy. Flag conflicts before execution and preserve deliberate stricter gates.
 
