@@ -1,0 +1,13 @@
+interface:
+  display_name: "Linear PRD"
+  short_description: "Plan decisions, releases and implementation in Linear"
+  default_prompt: "Use $linear-prd to plan a feature, check the roadmap and guide me through one product decision at a time."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "linear"
+      description: "The signed-in teammate's Linear workspace"
+      transport: "streamable_http"
+      url: "https://mcp.linear.app/mcp"
