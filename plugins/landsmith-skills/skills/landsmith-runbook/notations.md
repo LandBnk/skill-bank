@@ -27,19 +27,27 @@ Use actual issue identifiers in reports. Replace letters with existing issues be
 | Unequal paths | `A → B → D` and `A → C` | Start D as soon as B qualifies, even if C is still running. |
 | Partial join | `(A ∥ B) → D` and `B → E` | E can start after B while D waits for A. |
 
-## Reusable parent policy
+## Parent policy
 
-Reuse an existing equivalent policy. When a policy is needed, adapt this example to the deployed Hub schema. Until support is verified, treat it as documentation. Keep issue IDs and dependency lists in Linear.
+Copy this block into the parent's description as it is:
 
 ```yaml
 runbook:
-  prerequisites: pr_open_and_local_verification_passed
-  branching: chained_prs
-  parallel_join: temporary_integration_branch
-  upstream_change: finish_turn_then_sync_and_revalidate
-  placement: prefer_same_mac_then_eligible_capacity
-  concurrency: available_worker_slots
+  merge: manual
 ```
+
+`merge` is the only setting the Hub reads.
+
+| Value | Who merges |
+| --- | --- |
+| `manual` | A person merges every pull request. This is the default. |
+| `auto_after_approval` | The Hub, after the required approval |
+| `auto_after_checks` | The Hub, after the required checks |
+
+- Write an `auto_` value only if the developer chose it. Check first that the deployed Hub supports it, and say so if it doesn't.
+- Keep exactly one block, fenced as `yaml`, with `runbook:` as its first line. A second block or another value holds the runbook.
+- No block, or no `merge` in it, means manual. The Hub ignores other keys, so don't add any. Leave the ones in an existing block unless an edit was asked for.
+- Order, chained pull requests, joins and placement aren't settings. They follow from the blockers in Linear and the [agreed rules](SKILL.md#apply-the-agreed-rules). Keep issue IDs and dependency lists out of the block.
 
 ## Worked example
 

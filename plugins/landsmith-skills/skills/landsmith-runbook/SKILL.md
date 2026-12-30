@@ -20,11 +20,24 @@ Before creating or revising a plan, read [rules.md](rules.md) for reuse and sche
 
 Before writing, apply the coverage and parallelism checks in [rules.md](rules.md). Use the [child brief and worked example](notations.md#child-brief) to test whether a worker can act from the issue alone. Surface uncovered requirements and unsafe overlaps before calling a plan ready.
 
-Write the parent outcome, limits, release target, verification evidence and policy. Give each executable child a single outcome, owned components, inputs and outputs, exclusions, measurable acceptance criteria, local checks and expected evidence. Include a verified repository label. Keep one branch, worktree and PR per coding issue. Separate final integration verification from component tests.
+Write the parent outcome, limits, release target, verification evidence and policy. Give each executable child a single outcome, owned components, inputs and outputs, exclusions, measurable acceptance criteria, local checks and expected evidence. Include a verified repository label and the kind label the team uses, such as `Feature`. Keep one branch, worktree and PR per coding issue. Separate final integration verification from component tests.
 
 Use actual Linear “blocked by” links for every prerequisite. Check cycles, missing or external dependencies, reversed links, duplicate ownership and simultaneous changes to shared interfaces. Assign shared contracts to one prerequisite. Split or serialize overlapping work. Never infer order from IDs, list position or parenthood. Reconcile existing instructions such as “wait for merge” with the requested policy. Flag conflicts before execution and preserve deliberate stricter gates.
 
-Keep developer-selected model and effort labels. Model inheritance is undecided. Never infer a combination, copy the parent's label automatically or assign by AI. Flag missing required choices before dispatch and continue planning unaffected work.
+Keep developer-selected model and effort labels. A child without its own choice uses the parent's model and effort, so don't copy the parent's label to it. Never pick, infer or change a model or effort. Flag a missing required choice before dispatch and continue planning unaffected work.
+
+A machine label works the same way. The children of a parent with a label from the **Landsmith Worker** group stay on that Mac, so never give one of them a different machine label: the Hub holds such a child. Never pick a Mac.
+
+## Make the parent runnable
+
+The Hub reads two things on the parent: the `Runbook` label and the policy block. When edits are authorized, leave both in place. The result is the same whether Scribe or a developer called this skill.
+
+1. **Label.** Look up `Runbook` among the labels the parent's team can use, and add it by its ID. Keep every other label. Don't write if the parent already has it.
+   - If no such label exists, say so and go on. The Hub creates it on the team that owns the Repository labels. Never create it yourself.
+   - If it is a label group or retired, warn and go on without it. Don't make a second one, rename it or restore it.
+2. **Policy.** Put the [policy block](notations.md#parent-policy) in the parent's own description, with `merge: manual` unless the developer chose another value. The Hub doesn't read a linked document. A parent whose block already says the same needs no edit, and a missing `merge` already means manual.
+3. **Delegate.** Never set, change or remove a delegate, on the parent or a child. On a parent that isn't delegated, the label starts nothing: the developer delegates the parent when it should run, and only the parent.
+   - If the parent is already delegated to Landsmith, adding the label can start the runbook. Say that and ask before adding it.
 
 ## Apply the agreed rules
 

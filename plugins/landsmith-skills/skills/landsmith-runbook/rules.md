@@ -1,6 +1,6 @@
 # Rules for creating and maintaining a runbook
 
-Use one canonical runbook per Linear parent. Optimize time to a verified outcome, including review and rework. Keep the policy on the parent or in its existing linked runbook. Keep prerequisites in Linear.
+Use one canonical runbook per Linear parent. Optimize time to a verified outcome, including review and rework. Keep the policy block in the parent's description, the only place the Hub reads it. Longer notes may stay in an existing linked runbook. Keep prerequisites in Linear.
 
 ## 1. Resolve before writing
 
@@ -11,10 +11,10 @@ Use one canonical runbook per Linear parent. Optimize time to a verified outcome
 
 | Observed state | Action |
 | --- | --- |
-| Same policy, scope and dependencies | Return the existing link and current readiness. No edits or repeated comments. |
+| Same label, policy, scope and dependencies | Return the existing link and current readiness. No edits or repeated comments. |
 | Same outcome, changed requirement | Patch only affected sections, children and links. Identify affected downstream checks. |
-| Parent exists without a runbook | Add one policy section in place. Reuse its children. |
-| Existing linked runbook | Update that source and retain the link. Avoid a second copy on the parent. |
+| Parent exists without a runbook | Add the `Runbook` label and one [policy block](notations.md#parent-policy) in place. Reuse its children. |
+| Existing linked runbook | Update that source and retain the link. Put only the policy block on the parent, without a second copy of the rest. |
 | Independent new outcome, no matching parent | When authorized, create one parent and use the closest [standard pattern](notations.md). |
 
 ## 2. Decide what deserves an issue
@@ -40,6 +40,6 @@ Before accepting a split, read each [child brief](notations.md#child-brief) with
 
 ## 4. Validate and hand off
 
-Check every edge direction, detect cycles, verify every required input has a producer, and identify unavailable workers or external blockers. Report the affected chain and keep unaffected work eligible. Reread any edits. A second identical request must produce zero new parents, documents, child issues, edges or comments.
+Check every edge direction, detect cycles, verify every required input has a producer, and identify unavailable workers or external blockers. Report the affected chain and keep unaffected work eligible. Reread any edits. A second identical request must write nothing: no new parents, documents, child issues, edges or comments, and no repeated label or description.
 
 Return the canonical link, changes made or proposed, ready work by available capacity, blocked work with reasons and the next verification gate. Distinguish a planning recommendation from an observed worker start.
